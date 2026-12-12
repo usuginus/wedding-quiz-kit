@@ -145,12 +145,19 @@ APPS_SCRIPT_ENDPOINT: "https://script.google.com/macros/s/EXAMPLE/exec",
 - **再送できる期間**は、回答を終えてから24時間です。締め切りの判定にはサーバーの受信時刻を使います。締め切り後に初めて届いた回答は受け付けません。
 - 同じ提出 ID の回答は、再送しても二重に集計されません。ログインは不要なため、別の端末からの再参加や大量の送信を完全に防ぐことはできません。
 
-## 開発に参加する方へ
+## Contributing
 
-[不具合の報告・機能の提案・使い方の質問](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose)を受け付けています。開発に参加する方は[貢献ガイド](./CONTRIBUTING.md)と[行動規範](./CODE_OF_CONDUCT.md)をご覧ください。
+不具合の報告、機能の提案、使い方の質問は [Issues](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose) で受け付けています。ドキュメントの修正も歓迎します。
 
-脆弱性を見つけた場合は、[セキュリティポリシー](./SECURITY.md)に沿って非公開でお知らせください。
+- [Contributing](./CONTRIBUTING.md) — 開発環境の準備と Pull Request の送り方
+- [Code of Conduct](./CODE_OF_CONDUCT.md) — プロジェクトに参加するときの行動規範
 
-## ライセンス
+## Security
 
-コードは [MIT ライセンス](./LICENSE) で公開しています。見出しに使う [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) の欧文フォントは、[SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。
+脆弱性を見つけたら、[Security Policy](./SECURITY.md) に沿って非公開でお知らせください。
+
+## License
+
+コードは [MIT License](./LICENSE) で公開しています。
+
+見出しに使う欧文フォント [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) は、[SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。

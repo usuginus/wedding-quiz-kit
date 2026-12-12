@@ -1,8 +1,8 @@
-# セキュリティに関する報告
+# Security Policy
 
 ## 脆弱性を見つけた方へ
 
-正解や参加者の情報が漏れる、第三者が集計結果を書き換えられるなどの問題は、[GitHub の非公開報告フォーム](https://github.com/usuginus/wedding-quiz-kit/security/advisories/new)からお知らせください。修正が公開されるまでは、詳細を公開 Issue やプルリクエストに書かないでください。
+正解や参加者の情報が漏れる、第三者が集計結果を書き換えられるなどの問題は、[GitHub の非公開報告フォーム](https://github.com/usuginus/wedding-quiz-kit/security/advisories/new)からお知らせください。修正が公開されるまでは、詳細を公開の Issue や Pull Request に書かないでください。
 
 報告には、分かる範囲で次の情報を添えてください。
 
@@ -17,7 +17,7 @@
 
 ## 利用中の方へ
 
-修正は原則として[公式リポジトリの `main`](https://github.com/usuginus/wedding-quiz-kit) に反映します。テンプレートから作成したリポジトリは自動で更新されません。[セキュリティ情報](https://github.com/usuginus/wedding-quiz-kit/security/advisories)と修正内容を確認し、必要な変更を取り込んで再公開してください。
+修正は原則として[公式リポジトリの `main`](https://github.com/usuginus/wedding-quiz-kit) に反映します。テンプレートから作成したリポジトリは自動で更新されません。[Security Advisories](https://github.com/usuginus/wedding-quiz-kit/security/advisories) で影響範囲を確認し、必要な変更を取り込んで再公開してください。
 
 - 本番用のリポジトリと集計用のスプレッドシートは非公開にしてください。公開するのは、[ビルドで指定されたフォルダの中身](./README.md#手動で公開する)だけです。
 - 公開サイトでは、コンテンツセキュリティポリシー（CSP）で通信先を制限し、JavaScript と CSS の整合性を検証します。HTML 自体が書き換えられるとこれらの対策も無効になり得るため、公開先の管理権限は必要最小限に絞ってください。

@@ -36,7 +36,7 @@
 
 ## 3. 認証情報とデプロイ先を登録する
 
-### GAS の更新に使う認証情報
+### Environment secrets（GAS の認証情報）
 
 **Settings → Environments → quiz-gas → Environment secrets** に次の4つを登録します。値をコードやログ、チャットに残さないでください。
 
@@ -47,7 +47,7 @@
 | `GOOGLE_CLIENT_SECRET` | 同じクライアントのシークレット |
 | `GOOGLE_REFRESH_TOKEN` | OAuth Playground で取得した更新トークン |
 
-### デプロイ先と自動公開の設定
+### Repository variables（デプロイ先と自動公開の設定）
 
 **Settings → Secrets and variables → Actions → Variables** の **Repository variables** に次の2つを登録します。
 
@@ -64,7 +64,7 @@
 
 次回からは `main` の更新に合わせて自動で公開されます。GAS に変更があれば、保存したバージョンの内容を照合してから同じデプロイ ID で更新します。採点用のスクリプトは実行中に生成し、GitHub Pages に渡すのは検証済みの公開ファイルだけです。
 
-プルリクエストや、テンプレートから作った公開リポジトリではデプロイしません。[公式リポジトリ](https://github.com/usuginus/wedding-quiz-kit)だけは、`main` の更新時に集計先を設定していないデモを公開します。
+Pull Request ではテストとビルドのみを実行します。テンプレートから作成した公開リポジトリでは、`main` を更新してもデプロイは行いません。[公式リポジトリ](https://github.com/usuginus/wedding-quiz-kit)だけは、`main` の更新時に集計先を設定していないデモを公開します。
 
 ## 自動更新がうまくいかないときは
 

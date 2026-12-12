@@ -3,10 +3,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { createHash } = require("node:crypto");
+const { checkHtml } = require("./check-site.cjs");
 
 const root = path.resolve(__dirname, "..");
 const output = path.join(root, "dist");
-const hashes = new Map();
+const pageResources = {
+  "index.html": [
+    "styles.css", "custom-content.js", "js/config.js", "js/services.js",
+    "js/quiz.js", "js/progress.js", "js/app.js",
+  ],
+  "quiz-invite.html": ["invite.css", "custom-content.js", "js/config.js", "js/invite.js"],
+};
 
 function read(name) {
   const file = path.resolve(root, name);
@@ -97,6 +104,27 @@ function writeReceiver(rules) {
   console.log("Paste the entire file into the Apps Script editor for your spreadsheet. Run setup on the first deployment.");
 }
 
+// data-sri は直接開いたときには何もしない。公開時は許可した参照ごとに一度だけ置換する。
+function renderPage(name, resources, assets) {
+  let html = read(name).toString();
+  for (const file of resources) {
+    const attribute = file.endsWith(".css") ? "href" : "src";
+    const reference = `${attribute}="${file}"`;
+    const marker = ` ${reference} data-sri>`;
+    if (!html.includes(marker)) throw new Error(`Missing SRI placeholder for ${file} in ${name}`);
+    const hash = createHash("sha384").update(assets.get(file)).digest("base64");
+    html = html.replace(marker, ` ${reference} integrity="sha384-${hash}">`);
+  }
+  if (name === "index.html") {
+    const target = collecting ? endpoint + " https://script.googleusercontent.com" : "'none'";
+    const preview = "connect-src https://script.google.com/macros/s/ https://script.googleusercontent.com;";
+    html = html.replace(preview, "connect-src " + target + ";");
+  }
+  // 手動で公開する場合も、目印のない参照やハッシュの不一致を見逃さない。
+  checkHtml(name, html, assets, endpoint);
+  return Buffer.from(html);
+}
+
 function publish() {
   const receiver = "private/apps-script.js";
   if (mode === "--pages") {
@@ -122,9 +150,7 @@ function publish() {
     "",
   ].join("\n")));
   for (const name of [
-    "LICENSE", "styles.css", "invite.css", "js/app.js", "js/config.js", "js/quiz.js",
-    "js/invite.js", "js/progress.js", "js/services.js",
-    "bouquet.svg", "fonts/great-vibes-latin.woff2", "fonts/OFL.txt",
+    "LICENSE", "bouquet.svg", "fonts/great-vibes-latin.woff2", "fonts/OFL.txt",
   ]) assets.set(name, read(name));
 
   const hasQr = fs.existsSync(path.join(root, "img/qr.png"));
@@ -143,20 +169,11 @@ function publish() {
   ].join("\n");
   assets.set("custom-content.js", Buffer.from(content));
 
-  for (const [name, bytes] of assets) {
-    hashes.set(name, "sha384-" + createHash("sha384").update(bytes).digest("base64"));
-  }
-  for (const name of ["index.html", "quiz-invite.html"]) {
-    let html = read(name).toString().replace(/<(script|link)\b[^>]*>/g, (tag) => {
-      const src = tag.match(/(?:src|href)="([^"]+)"/)?.[1];
-      if (!hashes.has(src)) throw new Error("Unlisted asset referenced by " + name);
-      return tag.replace(/\s*\/?>$/, ' integrity="' + hashes.get(src) + '">');
-    });
-    if (name === "index.html") {
-      const target = collecting ? endpoint + " https://script.googleusercontent.com" : "'none'";
-      html = html.replace(/connect-src [^;]+;/, "connect-src " + target + ";");
+  for (const [name, resources] of Object.entries(pageResources)) {
+    for (const file of resources) {
+      if (!assets.has(file)) assets.set(file, read(file));
     }
-    assets.set(name, Buffer.from(html));
+    assets.set(name, renderPage(name, resources, assets));
   }
 
   const digest = createHash("sha256");

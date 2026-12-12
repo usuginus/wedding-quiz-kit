@@ -288,6 +288,50 @@ test("excludes answers and photos and detects tampered files", (t) => {
   assert.throws(run, /does not match the generated content/);
 });
 
+const templateQuiz = `
+  window.WeddingSettings = { title: "Q", quizId: "sample" };
+  window.WeddingQuestions = [{ text: "Q", choices: ["A", "B"], correctIndex: 0 }];
+`;
+
+test("renders explicit SRI placeholders on both pages regardless of tag case", (t) => {
+  const { dir, run } = publisher(t);
+  writeFileSync(join(dir, "custom-content.js"), templateQuiz);
+  const pages = [["index.html", 7], ["quiz-invite.html", 4]];
+  for (const [name] of pages) {
+    const template = read(name).replaceAll("<script ", "<SCRIPT ").replaceAll("</script>", "</SCRIPT>")
+      .replaceAll("<link ", "<LiNk ");
+    assert.ok(!template.includes(" integrity="));
+    writeFileSync(join(dir, name), template);
+  }
+  run();
+  const site = join(realpathSync(dir), "dist", readdirSync(join(dir, "dist"))[0]);
+  for (const [name, count] of pages) {
+    const html = readFileSync(join(site, name), "utf8");
+    assert.doesNotMatch(html, /data-sri/i);
+    assert.equal(html.split(' integrity="sha384-').length - 1, count);
+  }
+  require("../tools/check-site.cjs").checkSite(site);
+});
+
+test("stops the build on missing, duplicate or unlisted SRI references", (t) => {
+  const { dir, run } = publisher(t);
+  writeFileSync(join(dir, "custom-content.js"), templateQuiz);
+  const marker = 'src="js/app.js" data-sri>';
+  const source = read("index.html");
+  for (const [replacement, expected] of [
+    ['src="js/app.js">', /Missing SRI placeholder/],
+    ['src="js/quiz.js" data-sri>', /Missing SRI placeholder/],
+    ['integrity="stale" ' + marker, /Invalid SRI/],
+    [marker + '</script><script ' + marker, /duplicate SRI placeholder/],
+    [marker + '</script><script src="other.js" data-sri>', /Unexpected or duplicate SRI/],
+    [marker + '</script><script src="other.js">', /Unexpected resource/],
+    [marker + '</script><script src="js/app.js">', /Invalid SRI/],
+  ]) {
+    writeFileSync(join(dir, "index.html"), source.replace(marker, replacement));
+    assert.throws(run, expected);
+  }
+});
+
 test("checks the actual Pages directory before upload and rejects modified resources", (t) => {
   const { checkSite } = require("../tools/check-site.cjs");
   const { dir, run } = publisher(t, { GAS_DEPLOYMENT_ID: "TestOnly" });

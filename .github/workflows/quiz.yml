@@ -1,0 +1,120 @@
+name: Test / Build / Deploy
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 採点用スクリプトとサイトの内容が食い違わないよう、公開処理は途中で打ち切らない。
+concurrency:
+  group: quiz-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.pages.outputs.publish }}
+      artifact: ${{ steps.pages.outputs.artifact }}
+      deployment: ${{ steps.pages.outputs.deployment }}
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run tests and verify both builds
+        shell: bash
+        run: |
+          node --test
+          node tools/release.cjs --apps-script
+          node --check private/apps-script.js
+          node tools/release.cjs
+          node tools/release.cjs
+      - name: Verify the deployment ID and site files
+        id: pages
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          github.event.repository.private && vars.QUIZ_DEPLOY == 'true'
+        env:
+          GAS_DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
+        shell: bash
+        run: |
+          site="$(node tools/release.cjs --pages)"
+          [[ "$site" =~ ^dist/[a-f0-9]{64}$ ]]
+          echo "path=$site" >> "$GITHUB_OUTPUT"
+          echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
+          echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Upload the verified Pages artifact
+        if: steps.pages.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ steps.pages.outputs.path }}
+          name: ${{ steps.pages.outputs.artifact }}
+          retention-days: 1
+
+  receiver:
+    name: Deploy Apps Script
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    environment: quiz-gas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the latest commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::Could not confirm this is the latest commit on main. Start a new workflow run from main."
+            exit 1
+          fi
+      - name: Build the scoring script without Google credentials
+        run: node tools/release.cjs --apps-script
+      - name: Update the existing web app
+        env:
+          GAS_DEPLOYMENT_ID: ${{ needs.verify.outputs.deployment }}
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: node tools/deploy-gas.cjs
+
+  pages:
+    name: Deploy to GitHub Pages
+    needs: [verify, receiver]
+    if: needs.verify.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check for newer commits on main before redeploying
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::Could not confirm this is the latest commit on main. Start a new workflow run from main."
+            exit 1
+          fi
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: ${{ needs.verify.outputs.artifact }}

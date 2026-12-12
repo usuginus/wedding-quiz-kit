@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://script.google.com/macros/s/ https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>クイズ</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <img class="bouquet bouquet--top" src="bouquet.svg" alt="" />
+    <img class="bouquet bouquet--bottom" src="bouquet.svg" alt="" />
+    <main class="layout">
+      <header class="hero">
+        <svg class="rings" viewBox="0 0 112 70" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="43" cy="42" r="22" />
+          <circle cx="69" cy="42" r="22" />
+          <path d="m38 20-5-6 4-5h12l4 5-5 6M33 14h20M39 14l4 6 4-6-4-5z" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M77 3q0 9-7 9 7 0 7 9 0-9 7-9-7 0-7-9M101 25q0 6-5 6 5 0 5 6 0-6 5-6-5 0-5-6M10 41q0 6-5 6 5 0 5 6 0-6 5-6-5 0-5-6" fill="currentColor" stroke="none" />
+        </svg>
+        <h1 class="hero__title" id="hero-title"></h1>
+        <p class="hero__lead" id="hero-lead"></p>
+      </header>
+
+      <section class="card" id="intro-card">
+        <form id="player-form" novalidate>
+          <label for="player-name">お名前</label>
+          <input id="player-name" type="text" placeholder="山田 太郎" maxlength="40"
+            autocomplete="off" required aria-describedby="name-hint name-error" />
+          <p id="name-hint">お名前と回答はこの端末に保存されます。</p>
+          <p id="name-error" role="alert" hidden>お名前を40文字以内で入力してください。</p>
+          <button id="start-btn" class="btn-primary" disabled>クイズを始める</button>
+        </form>
+        <p id="quiz-unavailable" role="status">読み込み中です。画面が変わらない場合は再読み込みしてください。</p>
+      </section>
+
+      <section class="card" id="quiz-card" hidden>
+        <p id="progress-index"></p>
+        <progress id="progress-bar" aria-label="クイズの進み具合"></progress>
+        <h2 id="question-text" tabindex="-1" aria-describedby="progress-index"></h2>
+        <div id="choices-list"></div>
+        <footer class="quiz-footer">
+          <button id="back-btn" class="btn-secondary">戻る</button>
+          <button id="next-btn" class="btn-primary" disabled>次へ</button>
+        </footer>
+        <p id="organizer-notice" hidden>
+          <strong>主催者様へ</strong>
+          回答を集計するには、事前に保存先の設定が必要です。
+        </p>
+      </section>
+
+      <section class="card" id="review-card" hidden>
+        <h2 tabindex="-1">回答の確認</h2>
+        <p id="review-name"></p>
+        <ol id="answer-review"></ol>
+        <p>提出後は回答を変更できません。</p>
+        <button id="submit-btn" class="btn-primary">回答を提出</button>
+      </section>
+
+      <section class="card" id="result-card" hidden>
+        <h2 id="submission-status" role="status" tabindex="-1"></h2>
+        <p id="result-player"></p>
+        <p id="result-message"></p>
+        <button id="retry-btn" class="btn-secondary" hidden>もう一度送信</button>
+        <button id="restart-btn" class="btn-secondary" hidden>最初からやり直す</button>
+      </section>
+    </main>
+
+    <script src="custom-content.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/services.js"></script>
+    <script src="js/quiz.js"></script>
+    <script src="js/progress.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

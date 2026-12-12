@@ -1,0 +1,123 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #f8f6fb;
+  overscroll-behavior-y: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: #382d56;
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+
+main {
+  width: min(100%, 177.78vh);
+  width: min(100%, 177.78dvh);
+  aspect-ratio: 16 / 9;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  align-items: center;
+  gap: 6%;
+  padding: 7%;
+  background:
+    radial-gradient(ellipse at top left, #f7daf7, transparent 62%),
+    radial-gradient(ellipse at bottom right, #cef3eb, transparent 58%),
+    #fffaf1;
+  outline: 1px solid #79589755;
+  outline-offset: -1.7vmin;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+#eyebrow {
+  color: #73548d;
+  font-size: max(12px, 2.1vmin);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+h1 {
+  margin: 0.25em 0 0.4em;
+  font: 600 min(6.9vw, 10.8vh)/1.3 Georgia, "Yu Mincho", serif;
+  text-wrap: balance;
+}
+
+#instructions,
+#deadline {
+  font-size: max(16px, 3vmin);
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+#deadline {
+  margin-top: 1.25em;
+  color: #684780;
+  font-weight: bold;
+}
+
+.entry {
+  text-align: center;
+}
+
+a {
+  color: inherit;
+  font-size: max(16px, 2.6vmin);
+  text-underline-offset: 0.25em;
+}
+
+#qr:not([hidden]) {
+  display: block;
+  width: 100%;
+  margin: 0 auto 0.9em;
+  border-radius: 4%;
+  box-shadow: 0 1em 3em #50317612;
+}
+
+#destination {
+  margin-top: 1em;
+  font-size: max(13px, 2vmin);
+  color: #58476b;
+}
+
+@media screen and (max-aspect-ratio: 1/1) {
+  main {
+    min-height: 100vh;
+    min-height: 100dvh;
+    aspect-ratio: auto;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    text-align: center;
+    padding: 3rem 9%;
+  }
+
+  h1 {
+    font-size: 10.8vw;
+  }
+
+  .entry {
+    width: min(100%, 300px);
+    margin: auto;
+  }
+}
+
+@page {
+  size: 16in 9in;
+  margin: 0;
+}
+
+@media print {
+  main {
+    width: 100%;
+    print-color-adjust: exact;
+  }
+}

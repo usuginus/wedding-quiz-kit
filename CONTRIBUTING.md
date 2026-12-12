@@ -2,7 +2,7 @@
 
 不具合の報告や機能の提案、ドキュメントの修正も歓迎します。参加する前に [Code of Conduct](./CODE_OF_CONDUCT.md) をご確認ください。
 
-結婚式でご自身のクイズを作る方は、[README の手順](./README.md#自分のクイズを作る)に沿って **Use this template** をお使いください。キット本体の改善に参加する場合は、以下の手順で進めます。
+結婚式でクイズを使う方は、[README の手順](./README.md#新郎新婦にまつわるクイズを作成する)に沿って **Use this template** をお使いください。キット本体の改善に参加する場合は、以下の手順で進めます。
 
 ## Issues
 
@@ -13,11 +13,11 @@
 
 ## 開発環境のセットアップ
 
-1. [公式リポジトリ](https://github.com/usuginus/wedding-quiz-kit) の **Fork** から自分のアカウントにコピーし、手元にクローンします。動作確認にはサンプルデータを使ってください。
+1. [公式 Repository](https://github.com/usuginus/wedding-quiz-kit) の **Fork** から自分のアカウントにコピーし、手元に clone します。動作確認にはサンプルデータを使ってください。
 2. 最新の `main` から作業ブランチを作成します。
 3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄であることを確認し、`index.html` をブラウザで開きます。回答は外部に送信されません。
 
-テストとビルドには Git と Node.js 22 以降を使います。Node.js は最新の LTS 版をおすすめします。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
+テストとビルドには Git と Node.js 22 以降を使います。Node.js は最新の LTS 版をおすすめします。npm、Google アカウント、デプロイ用の認証情報は不要です。Repository のルートで次のコマンドを実行してください。
 
 ```sh
 node tools/check-policy.cjs
@@ -34,7 +34,7 @@ node tools/release.cjs
 
 - `check-policy.cjs` は、Git で管理しているファイルと、まだ追加していないファイルを調べます。Git の除外設定に該当する未追跡ファイルは対象外です。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。
 - `check-site.cjs` は、別々の一時ディレクトリでサイトと採点スクリプトを生成し、それぞれの内容が一致するか確認します。公開ファイルの一覧、問題の項目、読み込み先、改ざんの有無も調べます。手元の `dist/` と `private/` は書き換えません。
-- 公式リポジトリでは CodeQL で JavaScript と GitHub Actions を解析します。デモ用のビルドでは、回答の送信先が空欄で、QR コードを含まないことも確認します。
+- 公式 Repository では CodeQL で JavaScript と GitHub Actions を解析します。デモ用のビルドでは、回答の送信先が空欄で、QR コードを含まないことも確認します。
 
 ### GitHub Actions のワークフローを変更するとき
 

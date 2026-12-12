@@ -17,9 +17,9 @@
 
 ## 利用中の方へ
 
-修正は原則として[公式リポジトリの `main`](https://github.com/usuginus/wedding-quiz-kit) に反映します。テンプレートから作成したリポジトリは自動で更新されません。[Security Advisories](https://github.com/usuginus/wedding-quiz-kit/security/advisories) で影響範囲を確認し、必要な変更を取り込んで再公開してください。
+修正は原則として[公式 Repositoryの `main`](https://github.com/usuginus/wedding-quiz-kit) に反映します。テンプレートから作成した Repository は自動で更新されません。[Security Advisories](https://github.com/usuginus/wedding-quiz-kit/security/advisories) で影響範囲を確認し、必要な変更を取り込んで再公開してください。
 
-- 本番用のリポジトリと集計用のスプレッドシートは非公開にしてください。公開するのは、[ビルドで指定されたフォルダの中身](./README.md#手動で公開する)だけです。
+- 本番用の Repository と集計用の Google Sheetsは非公開にしてください。公開するのは、[ビルドで指定されたフォルダの中身](./docs/manual.md#公開用ファイルを生成する)だけです。
 - 公開サイトでは、コンテンツセキュリティポリシー（CSP）で通信先を制限し、JavaScript と CSS の整合性を検証します。HTML 自体が書き換えられるとこれらの対策も無効になり得るため、公開先の管理権限は必要最小限に絞ってください。
 - 設定ファイルは JavaScript として実行されます。外部から受け取った変更は、実行前に内容を確認してください。
 - 認証情報を誤って公開した場合は、すぐに発行元で無効化し、再発行した値で設定を更新してください。

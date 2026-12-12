@@ -30,6 +30,17 @@ node tools/release.cjs
 
 `private/apps-script.js` には正解が含まれます。参加者向けのファイルは `dist/` に生成されます。どちらも commit しないでください。
 
+### JavaScript や CSS の読み込みを変更するとき
+
+対象の HTML では、次のように `src` または `href` の直後に半角スペースを1つ空けて `data-sri>` と書きます。ビルド時に `data-sri` を SHA-384 の `integrity` 属性に置き換えます。
+
+```html
+<link rel="stylesheet" href="styles.css" data-sri>
+<script src="js/app.js" data-sri></script>
+```
+
+ファイルを追加・削除するときは、`tools/release.cjs` の `pageResources` と `tools/check-site.cjs` の公開ファイル一覧も更新してください。
+
 ## CI
 
 - `check-policy.cjs` は、Git で管理しているファイルと、まだ追加していないファイルを調べます。Git の除外設定に該当する未追跡ファイルは対象外です。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。

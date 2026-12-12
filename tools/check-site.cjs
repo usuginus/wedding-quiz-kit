@@ -57,6 +57,7 @@ function checkContent(source) {
 }
 
 function checkHtml(name, html, files, endpoint) {
+  if (/\sdata-sri\b/i.test(html)) throw new Error("Unexpected or duplicate SRI placeholder in " + name);
   const connect = endpoint ? endpoint + " https://script.googleusercontent.com" : "'none'";
   const quiz = name === "index.html";
   const policy = [
@@ -78,7 +79,9 @@ function checkHtml(name, html, files, endpoint) {
     if (!files.has(url)) throw new Error("Unexpected resource in " + name);
     if (tag === "img") continue;
     const hash = createHash("sha384").update(files.get(url)).digest("base64");
-    if (!attrs.includes(' integrity="sha384-' + hash + '"')) throw new Error("Invalid SRI in " + name);
+    if (attrs.match(/\sintegrity\s*=/gi)?.length !== 1 || !attrs.includes(' integrity="sha384-' + hash + '"')) {
+      throw new Error("Invalid SRI in " + name);
+    }
   }
 }
 
@@ -139,7 +142,7 @@ function checkSite(directory, { demo = false, pagesOnly = false } = {}) {
 function build() {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(tmpdir()), "quiz-build-"));
   try {
-    const inputs = [...assets, ...pages, "custom-content.js", "apps-script.js", "tools/release.cjs"];
+    const inputs = [...assets, ...pages, "custom-content.js", "apps-script.js", "tools/release.cjs", "tools/check-site.cjs"];
     if (fs.existsSync(path.join(root, qr))) inputs.push(qr);
     for (const name of inputs) {
       const file = path.join(root, name);
@@ -176,4 +179,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { checkSite, checkAsset, checkContent };
+module.exports = { checkSite, checkAsset, checkContent, checkHtml };

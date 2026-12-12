@@ -1,0 +1,71 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { checkWorkflow, checkPath, checkSource } = require("../tools/check-policy.cjs");
+const { checkContent, checkAsset } = require("../tools/check-site.cjs");
+
+const workflow = readFileSync(join(__dirname, "../.github/workflows/quiz.yml"), "utf8");
+
+test("allows pinned version updates but rejects changes to workflow trust boundaries", () => {
+  checkWorkflow(workflow);
+  checkWorkflow(workflow.replace(/@[a-f0-9]{40} # v[\d.]+/, "@" + "b".repeat(40) + " # v10.1.2"));
+  for (const [before, after] of [
+    ["pull_request:", "pull_request_target:"],
+    ["contents: read", "contents: write"],
+    ["permissions:", "permissions: write-all"],
+    ["actions/checkout", "other/checkout"],
+    [/@[a-f0-9]{40}/, "@main"],
+    ["persist-credentials: false", "persist-credentials: true"],
+    ["github.event.repository.private", "true"],
+    ["run: node --test", "run: echo secrets.GOOGLE_CLIENT_SECRET"],
+  ]) {
+    const changed = workflow.replace(before, after);
+    assert.notEqual(changed, workflow);
+    assert.throws(() => checkWorkflow(changed));
+  }
+});
+
+test("blocks package manifests, additional workflows, private files and external modules", () => {
+  for (const name of ["package.json", "js/package-lock.json", "node_modules/a/index.js",
+    "private/apps-script.js", "dist/site.js", "auth/.env.local", ".github/workflows/other.yaml"]) {
+    assert.throws(() => checkPath(name));
+  }
+  const script = "tools/example.cjs";
+  checkSource(script, "require" + "('node:fs')");
+  for (const code of ["require" + "('example')", "require" + "(name)", "im" + "port('example')",
+    "im" + "port { foo } from 'example'", "ex" + "port * from 'example'"]) {
+    assert.throws(() => checkSource(script, code), /module reference/);
+  }
+});
+
+test("rejects scoring data and credentials without printing their contents", () => {
+  const settings = { title: "Q", lead: "", deadline: "", quizId: "sample", hasQr: false, APPS_SCRIPT_ENDPOINT: "" };
+  const question = { text: "Q", choices: ["A", "B"] };
+  const render = () => "window.WeddingSettings = " + JSON.stringify(settings) +
+    ";\nwindow.WeddingQuestions = " + JSON.stringify([question]) + ";";
+  checkContent(render());
+  settings.APPS_SCRIPT_ENDPOINT = "https://example.org/";
+  assert.throws(() => checkContent(render()), /endpoint/);
+  settings.APPS_SCRIPT_ENDPOINT = "";
+  question.correctIndex = 1;
+  assert.throws(() => checkContent(render()), /fields/);
+  const value = "ghp_" + "x".repeat(36);
+  assert.throws(() => checkAsset("index.html", Buffer.from(value)),
+    error => /credential/.test(error.message) && !error.message.includes(value));
+});
+
+test("rejects image metadata, external resources and unexpected network references", () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+  checkAsset("img/qr.png", png);
+  for (const type of ["eXIf", "iTXt", "tEXt", "zTXt"]) {
+    const chunk = Buffer.alloc(12);
+    chunk.write(type, 4);
+    const changed = Buffer.concat([png.subarray(0, -12), chunk, png.subarray(-12)]);
+    assert.throws(() => checkAsset("img/qr.png", changed), /metadata/);
+  }
+  assert.throws(() => checkAsset("img/qr.png", Buffer.concat([png, Buffer.of(0)])), /after PNG/);
+  assert.throws(() => checkAsset("bouquet.svg", Buffer.from("<svg><metadata/></svg>")), /metadata/);
+  assert.throws(() => checkAsset("styles.css", Buffer.from("@import 'external.css'")), /CSS/);
+  assert.throws(() => checkAsset("js/foo.js", Buffer.from("fetch('https://example.org')")), /network/);
+});

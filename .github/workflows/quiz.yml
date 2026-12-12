@@ -28,14 +28,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Run tests and verify both builds
-        shell: bash
-        run: |
-          node --test
-          node tools/release.cjs --apps-script
-          node --check private/apps-script.js
-          node tools/release.cjs
-          node tools/release.cjs
+      - name: Check workflow and dependency policies
+        run: node tools/check-policy.cjs
+      - name: Run tests
+        run: node --test
+      - name: Check public files and reproduce both builds
+        id: build
+        run: node tools/check-site.cjs >> "$GITHUB_OUTPUT"
       - name: Verify the deployment ID and site files
         id: pages
         if: >-
@@ -43,10 +42,14 @@ jobs:
           github.event.repository.private && vars.QUIZ_DEPLOY == 'true'
         env:
           GAS_DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
+          VERIFIED_SITE: ${{ steps.build.outputs.site }}
         shell: bash
         run: |
+          node tools/release.cjs --apps-script
           site="$(node tools/release.cjs --pages)"
           [[ "$site" =~ ^dist/[a-f0-9]{64}$ ]]
+          [[ "$site" == "$VERIFIED_SITE" ]]
+          node tools/check-site.cjs "$site"
           echo "path=$site" >> "$GITHUB_OUTPUT"
           echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

@@ -17,16 +17,32 @@
 2. 最新の `main` から作業ブランチを作成します。
 3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄のまま、`index.html` をブラウザで開きます。回答は外部に送信されません。
 
-テストとビルドには Node.js 22 以降を使います。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
+テストとビルドには Git と Node.js 22 以降を使います。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
 
 ```sh
+node tools/check-policy.cjs
 node --test
+node tools/check-site.cjs
 node tools/release.cjs --apps-script
 node --check private/apps-script.js
 node tools/release.cjs
 ```
 
 `private/apps-script.js` には正解が含まれます。参加者向けのファイルは `dist/` に生成されます。どちらもコミットしないでください。
+
+## CI で確認していること
+
+- `check-policy.cjs` は、Git の管理対象と追跡前のファイル（無視したものを除く）を調べます。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。
+- `check-site.cjs` は、別々の一時ディレクトリでサイトと採点スクリプトを生成し、それぞれの内容が一致するか確認します。公開ファイルの一覧、問題の項目、読み込み先、改ざんの有無も調べます。手元の `dist/` と `private/` は書き換えません。
+- 本家では CodeQL で JavaScript と GitHub Actions を解析します。テンプレートから作ったリポジトリで CodeQL を有効にする必要はありません。
+
+### ワークフローを変更するとき
+
+`.github/workflows/quiz.yml` は、レビューした内容と照合しています。許可した Action のコミット SHA とバージョンの注記だけを変える場合は、照合用の値を更新する必要はありません。更新先の SHA が公式リリースと一致するかはレビューで確認してください。
+
+それ以外の変更では、まず権限、Secrets を渡すステップ、デプロイ条件の差分を確認してください。問題がなければ `node tools/check-policy.cjs` が表示した SHA-256 を同ファイルの `approved` に反映し、変更理由をプルリクエストに書いてください。コメントや空白だけの変更でも照合用の値は変わります。
+
+検査コードもプルリクエストで変更できます。外部通信やモジュールの読み込みは文字列から判定しているため、CI が通っても差分には必ず目を通してください。
 
 ## 変更するときの注意点
 

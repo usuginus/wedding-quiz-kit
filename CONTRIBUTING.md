@@ -2,22 +2,22 @@
 
 不具合の報告や機能の提案、ドキュメントの修正も歓迎します。参加にあたっては[行動規範](./CODE_OF_CONDUCT.md)をご一読ください。
 
-結婚式で使う方は [README](./README.md) の **Use this template** から非公開リポジトリを作ってください。ここでは、キット本体の改善に参加する手順を説明します。
+結婚式でご自身のクイズを作る方は、[README の手順](./README.md#自分のクイズを作る)に沿って **Use this template** をお使いください。キット本体の改善に参加する場合は、以下の手順で進めます。
 
 ## 報告や提案をする
 
 - [既存の Issue](https://github.com/usuginus/wedding-quiz-kit/issues) を検索し、同じ内容がなければ [新しい Issue](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose) を作成してください。
-- 不具合は、サンプル問題で再現できる手順、端末とブラウザ、期待した動作と実際の動作を添えてください。
+- 不具合を報告するときは、サンプルの問題で再現する手順、使った端末とブラウザ、期待した動作と実際の動作を添えてください。
 - 大きな仕様変更は、実装前に Issue で相談すると方針を合わせやすくなります。小さな修正は直接プルリクエストを送れます。
-- 正解や個人情報が漏れるなど、安全性に関わる問題は [SECURITY.md](./SECURITY.md) の手順で非公開でお知らせください。
+- 正解や個人情報が漏れるおそれがある場合は、[非公開の窓口](./SECURITY.md)からお知らせください。
 
 ## 手元で動かす
 
-1. [本家リポジトリ](https://github.com/usuginus/wedding-quiz-kit) を Fork し、手元にクローンします。公開フォークでの動作確認にはサンプルデータを使ってください。
+1. [公式リポジトリ](https://github.com/usuginus/wedding-quiz-kit) の **Fork** から自分のアカウントにコピーし、手元にクローンします。動作確認にはサンプルデータを使ってください。
 2. 最新の `main` から作業ブランチを作成します。
-3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄のまま、`index.html` をブラウザで開きます。回答は外部に送信されません。
+3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄であることを確認し、`index.html` をブラウザで開きます。回答は外部に送信されません。
 
-テストとビルドには Git と Node.js 22 以降を使います。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
+テストとビルドには Git と Node.js 22 以降を使います。Node.js は最新の LTS 版をおすすめします。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
 
 ```sh
 node tools/check-policy.cjs
@@ -32,9 +32,9 @@ node tools/release.cjs
 
 ## CI で確認していること
 
-- `check-policy.cjs` は、Git の管理対象と追跡前のファイル（無視したものを除く）を調べます。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。
+- `check-policy.cjs` は、Git で管理しているファイルと、まだ追加していないファイルを調べます。Git の除外設定に該当する未追跡ファイルは対象外です。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。
 - `check-site.cjs` は、別々の一時ディレクトリでサイトと採点スクリプトを生成し、それぞれの内容が一致するか確認します。公開ファイルの一覧、問題の項目、読み込み先、改ざんの有無も調べます。手元の `dist/` と `private/` は書き換えません。
-- 本家では CodeQL で JavaScript と GitHub Actions を解析します。テンプレートから作ったリポジトリで CodeQL を有効にする必要はありません。
+- 公式リポジトリでは CodeQL で JavaScript と GitHub Actions を解析します。デモ用のビルドでは、回答の送信先が空欄で、QR コードを含まないことも確認します。
 
 ### ワークフローを変更するとき
 
@@ -55,8 +55,8 @@ node tools/release.cjs
 
 送信先は `usuginus/wedding-quiz-kit` の `main` です。変更の目的ごとにプルリクエストを分けてください。
 
-- コミットメッセージとタイトルは英語の [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 形式にします。例は `fix: prevent duplicate submissions` や `docs: clarify setup instructions` です。
+- コミットメッセージとプルリクエストのタイトルは英語の [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 形式にします。例は `fix: prevent duplicate submissions` や `docs: clarify setup instructions` です。
 - 本文には変更の目的、確認したこと、未確認の点を日本語で書いてください。画面を変更した場合は、サンプルを使ったスクリーンショットがあると助かります。
-- 初めての参加では、CI の開始にメンテナーの承認が必要な場合があります。プルリクエストから本番へのデプロイは行いません。
+- 初めてプルリクエストを送る場合は、CI の開始にメンテナーの承認が必要なことがあります。プルリクエストではデプロイを行いません。
 
 コードのライセンスは [MIT](./LICENSE) です。画像やフォントなどを追加する場合は、出典と利用条件を明記してください。

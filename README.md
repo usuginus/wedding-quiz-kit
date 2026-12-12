@@ -1,28 +1,33 @@
 # Wedding Quiz Kit
 
-![Wedding Quiz Kit のトップ画面と、4つの選択肢から答えを選ぶ画面](./docs/images/wedding-quiz-kit.jpg)
+![クイズのトップ画面と、4つの選択肢から答えを選ぶ画面](./docs/images/wedding-quiz-kit.jpg)
 
-ブラウザで遊べる、結婚式向けの汎用クイズキットです。問題と選択肢を自由に設定でき、回答を自動で採点して Google スプレッドシートに記録します。
+結婚式向けの汎用クイズキットです。ふたりにまつわる問題を用意すれば、ゲストはスマートフォンのブラウザから参加できます。Google スプレッドシートと連携すると、回答の採点と集計を自動化できます。
 
-[![デモを試す](./docs/images/try-demo.svg)](https://usuginus.github.io/wedding-quiz-kit/) [![Use this template](./docs/images/use-this-template.svg)](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus)
+[![Live demo](./docs/images/try-demo.svg)](https://usuginus.github.io/wedding-quiz-kit/)&ensp;[![Use this template](./docs/images/use-this-template.svg)](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus)
 
-デモでは、名前と回答はお使いのブラウザにだけ保存されます。架空の名前でお試しください。
+**まずは Live demo でお試しください。** 架空の名前でサンプルの5問に挑戦できます。デモで入力した名前と回答は、お使いのブラウザにだけ保存されます。完了画面で「最初からやり直す」を押すと、保存した内容を消してトップページに戻れます。
 
-本番用のリポジトリを作るときは、**Choose visibility** で **Private** を選んでください。[custom-content.js](./custom-content.js) には正解が含まれます。集計シートも非公開にし、参加者にはクイズの公開URLだけを案内してください。
+## 本番までの流れ
 
-## まずは手元で試す
+1. [自分のクイズを作る](#自分のクイズを作る) — サンプルを書き換えて、ブラウザで試します。
+2. [回答の集計先を用意する](#回答の集計先を用意する) — Google スプレッドシートと採点用のスクリプトを設定します。
+3. [クイズを公開する](#クイズを公開する) — 手動で公開するか、GitHub Actions で自動公開します。
+4. [本番前に動作を確認する](#本番前に動作を確認する) — スマートフォンで回答し、得点と案内用の QR コードを確認します。
 
-[index.html](./index.html) をブラウザで開くだけで試せます。集計先のURLが空欄の間は、回答画面と完了画面に主催者向けの案内が表示されます。回答を提出しても外部には送信されません。
+## 自分のクイズを作る
 
-1. 名前を入力して「クイズを始める」を押します。
-2. 全問に答えたら「回答を確認」を押します。答えを直したいときは、該当する問題の「変更」を押して選び直します。
-3. 一覧で答えを確認し、「回答を提出」を押します。集計先が未設定の場合は、完了画面で「最初からやり直す」を押すと、名前と回答が消えてトップページに戻ります。
+### キットをパソコンにダウンロードする
 
-## 問題を作る
+- **GitHub から自動公開したい方**は、上の **Use this template** を押し、**Choose visibility** で **Private** を選びます。作成したリポジトリをパソコンにクローンします。
+- **手元で試したい方**は、[最新リリース](https://github.com/usuginus/wedding-quiz-kit/releases/latest)の **Source code (zip)** をダウンロードして展開します。この方法でも手動で公開できます。
 
-`custom-content.js` の `WeddingQuestions` に、問題を1問ずつ追加します。問題は1〜100問、選択肢は1問につき2〜100個です。
+> [!IMPORTANT]
+> [`custom-content.js`](./custom-content.js) には正解が入ります。作業フォルダと集計用のスプレッドシートは非公開にしてください。ゲストに案内するのは、公開したクイズの URL だけです。
 
-**正解の番号は 0 から数えます。** たとえば、次の問題で「オムライス」を正解にするなら、`correctIndex` は `1` です。
+### 問題と正解を設定する
+
+テキストエディタで `custom-content.js` を開き、`WeddingQuestions` にあるサンプルを1問ずつ書き換えます。問題数は1〜100問、選択肢は1問につき2〜100個です。文章を変えるときは、半角の `"` と `"` の間だけを書き換えます。
 
 ```js
 {
@@ -32,122 +37,120 @@
 },
 ```
 
-タイトルや締切は、同じファイルの `WeddingSettings` で設定します。
+**正解の番号は 0 から数えます。** この例では「カレー」が `0`、「オムライス」が `1`、「餃子」が `2` なので、`correctIndex: 1` で「オムライス」が正解になります。問題を増やすときは、`{` から `},` までをコピーして、末尾の `];` の直前に貼り付けます。
 
-| 項目 | 設定方法 |
+### タイトルや締め切りを設定する
+
+同じファイルの先頭にある `WeddingSettings` を編集します。
+
+| 項目 | 設定する内容 |
 | --- | --- |
-| `title`、`lead` | タイトルと紹介文を入力します。紹介文は `\n` で改行できます。 |
-| `quizId` | イベントごとに別のIDを付けます。受付中は変更しないでください。 |
-| `APPS_SCRIPT_ENDPOINT` | 次の手順で取得するウェブアプリのURLを貼り付けます。 |
-| `deadline` | 案内画面に表示する締切です。空欄なら表示されません。ここに時刻を書いても受付は終了しません。 |
-| `closesAt` | 自動で締め切る場合に指定します。締切に間に合ったかどうかは、回答がサーバーに届いた時刻で判定します。 |
-| `maxRows` | 回答数を制限する場合に指定します。見出しの1行を含むので、200件まで受け付けるなら `201` にします。 |
+| `title`、`lead` | タイトルと紹介文。紹介文の中で改行するには `\n` を使います。 |
+| `quizId` | イベントを区別する ID。イベントごとに変え、回答の受付中は変更しません。 |
+| `APPS_SCRIPT_ENDPOINT` | 回答の送信先。次の手順で URL を取得するまでは `""` のままにします。 |
+| `deadline` | 案内画面に表示する締め切り。空欄なら表示されません。 |
+| `closesAt` | 回答の受付を終了する日時。日本時間の例は `"2030-01-01T15:00:00+09:00"` です。 |
+| `maxRows` | 集計シートの行数の上限。見出しの1行を含むため、200件まで受け付ける場合は `201` にします。 |
 
-## 回答をスプレッドシートに集計する
+`deadline` に時刻を書いても受付は終了しません。自動で締め切る場合は `closesAt`、件数を制限する場合は `maxRows` の行頭の `//` を外して値を設定します。
 
-初回のみ、Google Apps Script（GAS）に採点用のスクリプトを貼り付けます。生成には Node.js 22 以降を使います。npm や追加のパッケージは不要です。
+### ブラウザで試す
 
-生成時に `custom-content.js` を JavaScript として実行します。ファイルの中身を確認してから、リポジトリのルートで次のコマンドを実行してください。
+変更を保存したら、手元の `index.html` をブラウザで開きます。名前を入力して「クイズを始める」を押し、最後の問題まで答えてください。「回答を確認」を押すと一覧が表示され、各問題の「変更」から答えを選び直せます。
+
+送信先が空欄の間は、回答画面と完了画面に主催者向けの案内が表示されます。「回答を提出」を押しても回答は送信されません。
+
+## 回答の集計先を用意する
+
+採点には Google Apps Script（GAS）を使います。同じ設定ファイルから、公開用のサイトと主催者用の採点スクリプトを作ります。公開用のサイトには正解を含めません。
+
+```mermaid
+flowchart TD
+    A["主催者が編集する custom-content.js"] -->|問題と選択肢| B["公開用サイト（dist 配下）"]
+    A -->|正解と採点ルール| C["private/apps-script.js（非公開）"]
+    B -->|URL を案内| D["ゲストのブラウザ"]
+    C -->|主催者が設定| E["Google Apps Script"]
+    D -->|名前と回答を送信| E
+    E -->|採点して記録| F["非公開のスプレッドシート"]
+```
+
+### 採点用のスクリプトを生成する
+
+パソコンに [Node.js](https://nodejs.org/ja/download) 22 以降を用意します。最新の LTS 版をおすすめします。npm や追加のパッケージは不要です。
+
+ターミナルで `custom-content.js` があるフォルダに移動し、次のコマンドを順に実行します。生成時に `custom-content.js` のコードを実行するため、人から受け取ったファイルは事前に中身を確認してください。
 
 ```sh
 node --test
 node tools/release.cjs --apps-script
 ```
 
-1. 非公開の Google スプレッドシートを新規作成し、「拡張機能」→「Apps Script」を開きます。このプロジェクトはクイズ専用にしてください。
-2. **`private/apps-script.js`** の中身を先頭のコメントも含めてすべて貼り付け、保存します。
-3. エディタで `setup` を実行し、必要な権限を許可します。「集計結果」シートが作成され、スプレッドシートのIDが登録されます。
-4. ウェブアプリとしてデプロイします。実行するユーザーは「自分」、アクセスできるユーザーは「全員」を選びます。
-5. 末尾が `/exec` のURLをコピーし、`custom-content.js` の `APPS_SCRIPT_ENDPOINT` に貼り付けます。このURLは参加者にも見えます。
+**`private/apps-script.js` が生成されたら成功です。** 作業フォルダ直下の `apps-script.js` は生成に使うひな形です。
 
-採点は GAS で行います。参加者の端末に返すのは受付状況と提出IDだけです。
+### スプレッドシートと連携する
 
-## GitHub Actions で自動公開する
+1. 非公開の Google スプレッドシートを新規作成し、**拡張機能 → Apps Script** を開きます。このプロジェクトはクイズ専用にします。
+2. エディタに最初からあるコードを消し、`private/apps-script.js` の内容を先頭のコメントからすべて貼り付けて保存します。
+3. 関数の一覧から `setup` を選び、**実行** を押します。権限を許可したら、スプレッドシートに「集計結果」シートができたことを確認します。
+4. **デプロイ → 新しいデプロイ** で種類を **ウェブアプリ** にします。実行するユーザーは **自分**、アクセスできるユーザーは **全員** を選び、デプロイします。
+5. ウェブアプリの URL（末尾が `/exec`）をコピーし、`custom-content.js` の `APPS_SCRIPT_ENDPOINT` に貼り付けて保存します。
 
-設定が済むと、`main` に変更が入るたびに [Test / Build / Deploy](./.github/workflows/quiz.yml) がテストとビルドを実行します。どちらも成功すると、GAS を更新してから GitHub Pages にサイトを公開します。プルリクエストと公開リポジトリでは、テストとビルドの確認までで止まります。
-
-GitHub Actions を使わない場合は、[手動で公開する手順](#手動で公開する)に進んでください。
-
-### 1. GitHub で公開先を設定する
-
-1. [Use this template](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus) から作成したリポジトリが **Private** で、既定のブランチが `main` になっていることを確認します。
-2. **Settings → Pages → Source** で **GitHub Actions** を選びます。非公開リポジトリで Pages を使えるプランが必要です。リポジトリが非公開でも、サイトには誰でも見られる内容だけを載せてください。[GitHub Pages の公開設定](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-3. **Settings → Environments** で `quiz-gas` と `github-pages` を用意し、どちらも `main` からのみデプロイできるようにします。
-
-`main` を更新できる人は必要最小限に絞ってください。特にワークフローや `tools/` の変更は、マージ前にレビューしてください。
-
-### 2. Google の認証情報を用意する
-
-Google Cloud で [Apps Script API を有効にし](https://developers.google.com/apps-script/api/how-tos/enable?hl=ja)、[Apps Script のユーザー設定](https://script.google.com/home/usersettings) でも API へのアクセスを許可します。ほかのスクリプトを編集する権限も付与されるため、イベント専用の Google アカウントをおすすめします。
-
-1. Google Cloud でウェブアプリ用の OAuth クライアントを作成します。承認済みのリダイレクト URI に `https://developers.google.com/oauthplayground` を登録します。
-2. [Google OAuth Playground](https://developers.google.com/oauthplayground/) の設定で **Use your own OAuth credentials** にチェックを入れ、クライアントIDとシークレットを入力します。**Access type** は **Offline** を選びます。
-3. 次の2つのスコープをスペースで区切って入力し、ウェブアプリをデプロイしたアカウントで承認します。
-
-```text
-https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments
+```js
+APPS_SCRIPT_ENDPOINT: "https://script.google.com/macros/s/EXAMPLE/exec",
 ```
 
-**Exchange authorization code for tokens** を押して、**Refresh token** を取得します。外部向けの OAuth アプリで公開ステータスが **Testing** の場合、この設定では[更新トークンが7日で失効します](https://developers.google.com/identity/protocols/oauth2?hl=ja#expiration)。本番直前にも自動更新が動くことを確認してください。
+上の URL は記入例です。送信先の URL は公開後にゲストからも見えます。ゲストに案内するのは、次の手順で取得する **クイズの URL** です。
 
-### 3. GitHub に認証情報とデプロイ先を登録する
+## クイズを公開する
 
-**Settings → Environments → quiz-gas → Environment secrets** に次の4つを登録します。値をコードやログ、チャットに残さないでください。
-
-| 名前 | 値 |
+| 公開方法 | こんな場合に |
 | --- | --- |
-| `GAS_SCRIPT_ID` | Apps Script の「プロジェクトの設定」にあるスクリプトID |
-| `GOOGLE_CLIENT_ID` | OAuth クライアントID |
-| `GOOGLE_CLIENT_SECRET` | 同じクライアントのシークレット |
-| `GOOGLE_REFRESH_TOKEN` | OAuth Playground で取得した更新トークン |
+| [手動で公開する](#手動で公開する) | パソコンで生成したファイルを、自分で選んだ公開先にアップロードしたい |
+| [GitHub Actions で自動公開する](./docs/github-actions.md) | 非公開リポジトリの `main` を更新するたびに、GAS と GitHub Pages の両方に反映したい |
 
-次に、**Settings → Secrets and variables → Actions → Variables** の **Repository variables** に次の2つを登録します。
+### 手動で公開する
 
-| 名前 | 値 |
+1. 送信先を設定したら、`custom-content.js` があるフォルダで `node tools/release.cjs` を実行します。
+2. 画面に表示された `dist/<SHA-256>/`（`dist` の下にある英数字64文字のフォルダ）を開きます。**その中身だけ**を、HTTPS で配信できる静的サイトの公開先にアップロードします。`index.html` が公開先のトップページになるように配置します。
+3. 公開先の URL をスマートフォンで開き、クイズが表示されることを確認します。
+
+公開先に JavaScript や CSS を自動で書き換える機能がある場合は、無効にしてください。生成後にファイルの内容が変わると、ブラウザの整合性チェックに通らず、クイズが表示されないことがあります。
+
+### 手動で公開したあとに問題や正解を変えるには
+
+1. `node tools/release.cjs --apps-script` を再実行し、生成した `private/apps-script.js` の内容で Apps Script のコードを更新します。
+2. **デプロイ → デプロイの管理** から既存のウェブアプリを編集し、新しいバージョンを選んでデプロイします。[既存のデプロイを更新する](https://developers.google.com/apps-script/concepts/deployments?hl=ja)と、送信先の URL をそのまま使えます。
+3. `node tools/release.cjs` を再実行し、表示されたフォルダの中身でサイトを更新します。
+
+正解や問題の順番、受付条件を変更するときは、回答の受付を始める前に更新を済ませてください。
+
+## 本番前に動作を確認する
+
+- [ ] **送信と採点** — 公開したクイズでテスト用の名前を使って回答します。「回答を受け付けました」と表示され、「集計結果」に1行だけ追加されたら、F列の得点を確認します。同点の場合は J列の受信時刻で先着順に並べられます。
+- [ ] **会場での案内** — クイズの URL の末尾が `/` であることを確認し、その後ろに `quiz-invite.html` を付けて案内画面を開きます。この画面を会場で投影したり、印刷したりできます。
+- [ ] **QR コードを使う場合** — 案内画面に表示された参加用 URL で QR コードを作成し、画像を `img/qr.png` に保存してサイトを再公開します。`img/` がなければ作成してください。案内画面に表示された QR コードをスマートフォンで読み取り、クイズが開くことを確認します。
+
+テスト用の回答も集計件数に含まれます。順位を決めるときは除外し、`maxRows` を使う場合は残りの受付件数を確認してください。
+
+## 当日、回答が届かないときは
+
+| 画面の表示 | 確認すること |
 | --- | --- |
-| `GAS_DEPLOYMENT_ID` | ウェブアプリのURLの `/s/` と `/exec` の間にあるデプロイID。スクリプトIDとは別の値です。 |
-| `QUIZ_DEPLOY` | 自動公開を有効にするには `true` を指定します。未設定ならテストとビルドの確認だけを行います。 |
+| 回答が完了しました | 送信先が未設定です。`APPS_SCRIPT_ENDPOINT` に URL を設定し、サイトを再公開してください。 |
+| 回答が届いたか確認できませんでした | 通信が復旧するか、同じブラウザでページを開き直すと、保存済みの回答を自動で再送します。 |
+| 回答を送信できませんでした | ページを閉じずに、通信環境を確認して「もう一度送信」を押してください。 |
+| 回答を受け付けられませんでした | 締め切りを過ぎていないか、受付件数が上限に達していないか確認します。公開中の問題と採点ルールも照合してください。 |
 
-### 4. サイトを公開する
-
-**Actions → Test / Build / Deploy → Run workflow** で `main` を選んで実行します。GAS に変更がある場合は、保存したバージョンの内容を確認してから、同じデプロイIDで更新します。GitHub Pages に渡すのは検証済みのサイトだけです。正解を含むスクリプトは実行中に生成し、Git にも Actions の成果物にも保存しません。
-
-### 自動更新に失敗したら
-
-- **GAS の更新に失敗した場合**は、Pages も更新されません。[Apps Script の更新 API](https://developers.google.com/apps-script/api/reference/rest/v1/projects/updateContent?hl=ja) はプロジェクト内の全ファイルを置き換えます。上書き事故を防ぐため、生成したスクリプトとマニフェスト以外にファイルがある場合や、エディタに未公開の変更が残っている場合は、更新を中止します。デプロイ先のIDが正しいかも確認してください。更新中はエディタでの編集を避けてください。
-- **Pages の公開だけに失敗した場合**は、GAS が先に更新されていることがあります。最新の `main` から **Run workflow** を実行してください。GAS の内容がすでに最新なら、新しいバージョンは作りません。
-- **元に戻す場合**は、変更を取り消すコミットを作成し、`main` に反映してください。問題と正解が食い違わないよう、更新は受付開始前に済ませてください。
-
-## 手動で公開する
-
-1. 問題や正解を変更したら、`node tools/release.cjs --apps-script` を実行します。`private/apps-script.js` の中身を貼り直し、既存のウェブアプリを更新します。
-2. `node tools/release.cjs` を実行し、表示された `dist/<SHA-256>/` の**中身だけ**を HTTPS で配信します。配信時に JavaScript や CSS が書き換わると整合性のチェックに失敗するため、コードの自動変換や最小化は無効にしてください。
-
-## 本番前に確認すること
-
-- **回答を1件送ってみる。** 公開したサイトで「回答を受け付けました」と表示されたら、「集計結果」に1行だけ追加され、F列の得点が正しいことを確認します。同点のときに早い順で順位を決めるなら、J列の受信時刻を使えます。
-- **会場での案内を用意する。** 公開した [quiz-invite.html](./quiz-invite.html) を投影するか、印刷して使います。参加用のURLとクイズへのリンクが表示されます。
-- **QRコードを使う場合は、会場で読み取ってみる。** QRコードにはクイズ本体の公開URLを使います。画像を `img/qr.png` に保存してから、サイトを再公開してください。`img/` がなければ作成します。URLを変更したら画像も差し替えてください。GitHub Actions で画像のメタデータに関するエラーが出たら、位置情報やコメントなどの付加情報を除いて PNG を書き出し直してください。
-
-## 当日の注意点
-
-- クイズを始めてから24時間以内なら、同じ端末で続きから答えられます。ブラウザが端末への保存を制限している場合は、ページを閉じると回答が消えます。
-- 通信が途切れても、端末に保存できた回答は、通信が復旧したときやページを開き直したときに自動で再送されます。「もう一度送信」も使えます。再送できるのは回答を終えてから24時間です。締切後に初めてサーバーに届いた回答は受け付けません。
-- 同じ提出IDで再送しても、二重に集計されることはありません。ログインは不要なため、別の端末からの再参加や大量のアクセスは完全には防げません。
-- 公開サイトでは CSP で読み込み先を制限し、ハッシュでファイルの改ざんを検知します。ただし、HTML 自体を書き換えられると、これらの対策も無効にされるおそれがあります。公開先の管理権限を渡す相手は最小限に絞ってください。
+- **途中から再開できる期間**は、クイズを始めてから24時間です。同じ端末の同じブラウザで開いてください。端末への保存が制限されている場合は、ページを閉じると回答が消えます。
+- **再送できる期間**は、回答を終えてから24時間です。締め切りの判定にはサーバーの受信時刻を使います。締め切り後に初めて届いた回答は受け付けません。
+- 同じ提出 ID の回答は、再送しても二重に集計されません。ログインは不要なため、別の端末からの再参加や大量の送信を完全に防ぐことはできません。
 
 ## 開発に参加する方へ
 
-不具合の報告や改善の提案、ドキュメントの修正も歓迎します。
-
-- [不具合を報告する・機能を提案する・使い方を質問する](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose)
-- [開発の手順とプルリクエストの送り方](./CONTRIBUTING.md)
-- [行動規範](./CODE_OF_CONDUCT.md)
+[不具合の報告・機能の提案・使い方の質問](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose)を受け付けています。開発に参加する方は[貢献ガイド](./CONTRIBUTING.md)と[行動規範](./CODE_OF_CONDUCT.md)をご覧ください。
 
 脆弱性を見つけた場合は、[セキュリティポリシー](./SECURITY.md)に沿って非公開でお知らせください。
 
 ## ライセンス
 
-コードは [MIT ライセンス](./LICENSE) で公開しています。
-
-見出しには Google Fonts の [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) を使っています。欧文フォントは [SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。
+コードは [MIT ライセンス](./LICENSE) で公開しています。見出しに使う [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) の欧文フォントは、[SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。

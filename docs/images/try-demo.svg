@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="152" height="36" viewBox="0 0 152 36" role="img" aria-labelledby="title">
-  <title id="title">デモを試す</title>
-  <rect x=".5" y=".5" width="151" height="35" rx="6" fill="#753e50" stroke="#623142"/>
-  <circle cx="29" cy="18" r="8.5" fill="none" stroke="#fff" stroke-width="1.5"/>
-  <path d="M27 14v8l6-4z" fill="#fff"/>
-  <text x="50" y="23" fill="#fff" font-family="system-ui, sans-serif" font-size="14" font-weight="600">デモを試す</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="40" viewBox="0 0 184 40" role="img" aria-labelledby="title">
+  <title id="title">Live demo</title>
+  <rect x=".5" y=".5" width="183" height="39" rx="6" fill="#753e50" stroke="#623142"/>
+  <circle cx="53" cy="20" r="8.25" fill="none" stroke="#fff" stroke-width="1.5"/>
+  <path d="M51 16v8l6-4z" fill="#fff"/>
+  <text x="105" y="25" text-anchor="middle" textLength="70" lengthAdjust="spacingAndGlyphs"
+    fill="#fff" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Live demo</text>
 </svg>

@@ -10,17 +10,18 @@ const assets = [
   "LICENSE", "styles.css", "invite.css", "js/app.js", "js/config.js", "js/services.js",
   "js/quiz.js", "js/progress.js", "js/invite.js", "bouquet.svg",
   "fonts/OFL.txt", "fonts/great-vibes-latin.woff2",
+  "favicon.svg", "apple-touch-icon.png", "og-image.png",
 ];
 const pages = ["index.html", "quiz-invite.html"];
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 
-function checkQr(data) {
+function checkPng(name, data) {
   if (data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("Invalid PNG signature");
   for (let offset = 8; offset + 12 <= data.length;) {
     const size = data.readUInt32BE(offset);
     const type = data.toString("latin1", offset + 4, offset + 8);
     if (["eXIf", "tEXt", "zTXt", "iTXt"].includes(type)) {
-      throw new Error("Remove EXIF and text metadata from img/qr.png before publishing");
+      throw new Error("Remove EXIF and text metadata from " + name + " before publishing");
     }
     offset += 12 + size;
     if (type === "IEND") {
@@ -78,6 +79,11 @@ function checkHtml(name, html, files, endpoint) {
     if (tag === "img" && !url && attrs.includes('id="qr"')) continue;
     if (!files.has(url)) throw new Error("Unexpected resource in " + name);
     if (tag === "img") continue;
+    // アイコンだけを SRI の対象外とし、CSS やスクリプトへの差し替えは許可しない。
+    if (tag.toLowerCase() === "link" && (
+      attrs === ' rel="icon" type="image/svg+xml" href="favicon.svg"' ||
+      attrs === ' rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"'
+    )) continue;
     const hash = createHash("sha384").update(files.get(url)).digest("base64");
     if (attrs.match(/\sintegrity\s*=/gi)?.length !== 1 || !attrs.includes(' integrity="sha384-' + hash + '"')) {
       throw new Error("Invalid SRI in " + name);
@@ -86,7 +92,7 @@ function checkHtml(name, html, files, endpoint) {
 }
 
 function checkAsset(name, data) {
-  if (name === qr) return checkQr(data);
+  if (name.endsWith(".png")) return checkPng(name, data);
   if (name.endsWith(".woff2")) return;
   const text = data.toString("utf8");
   if (/-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|gh[pousr]_[\w]{36,}|github_pat_[\w]{60,}|AIza[\w-]{35}|GOCSPX-[\w-]{20,}|1\/\/[\w-]{35,}|EMBEDDED_RULES/.test(text)) {
@@ -142,7 +148,8 @@ function checkSite(directory, { demo = false, pagesOnly = false } = {}) {
 function build() {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(tmpdir()), "quiz-build-"));
   try {
-    const inputs = [...assets, ...pages, "custom-content.js", "apps-script.js", "tools/release.cjs", "tools/check-site.cjs"];
+    const inputs = [...assets, ...pages, "custom-content.js", "apps-script.js", "tools/release.cjs",
+      "tools/check-site.cjs", "tools/sharing.cjs"];
     if (fs.existsSync(path.join(root, qr))) inputs.push(qr);
     for (const name of inputs) {
       const file = path.join(root, name);

@@ -50,7 +50,8 @@
 
 | 項目 | 設定する内容 |
 | --- | --- |
-| `title`、`lead` | タイトルと紹介文。紹介文の中で改行するには `\n` を使います。 |
+| `title` | クイズのタイトル。リンクを共有したときのプレビューにも表示されます。 |
+| `lead` | クイズの紹介文。改行するには `\n` を使います。 |
 | `quizId` | イベントを区別する ID。イベントごとに変え、回答の受付中は変更しません。 |
 | `deadline` | 案内画面に表示する締め切り。空欄なら表示されません。 |
 | `closesAt` | 回答の受付を終了する日時。日本時間の例は `"2030-01-01T15:00:00+09:00"` です。 |
@@ -78,7 +79,7 @@ Pull Request（PR）を `main` に merge すると、GitHub Actions がテスト
 非公開の Repository で GitHub Pages を利用するには、[対応するプラン](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)が必要です。利用できない場合は、Repository を非公開にしたまま[手動で公開](./docs/manual.md)できます。
 
 > [!NOTE]
-> Repository が非公開でも、クイズページはゲスト以外の人が閲覧できる場合があります。質問文や選択肢には公開してもよい内容だけを使ってください。
+> Repository が非公開でも、クイズページはゲスト以外の人が閲覧できる場合があります。タイトルや紹介文、質問文、選択肢には公開してもよい内容だけを使ってください。
 
 ### PR を作成して merge する
 
@@ -125,5 +126,7 @@ flowchart LR
 ## License
 
 コードは [MIT License](./LICENSE) で公開しています。
+
+リンクのプレビューに使う招待状と指輪のアイコンは、このキットのために制作したものです。これらの画像にも同じライセンスが適用されます。
 
 見出しに使う欧文フォント [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) は、[SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。

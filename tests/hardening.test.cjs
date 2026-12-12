@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync, readdirSync, mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } = require("node:fs");
+const { readFileSync, realpathSync, readdirSync, mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const { tmpdir } = require("node:os");
@@ -283,4 +283,44 @@ test("excludes answers and photos and detects tampered files", (t) => {
   assert.ok(html.includes('integrity="sha384-' + digest + '"'));
   writeFileSync(join(output, "custom-content.js"), "changed");
   assert.throws(run, /does not match the generated content/);
+});
+
+test("checks the actual Pages directory before upload and rejects modified resources", (t) => {
+  const { checkSite } = require("../tools/check-site.cjs");
+  const { dir, run } = publisher(t, { GAS_DEPLOYMENT_ID: "TestOnly" });
+  writeFileSync(join(dir, "custom-content.js"), `
+    window.WeddingSettings = { title: "Q", quizId: "sample",
+      APPS_SCRIPT_ENDPOINT: "https://script.google.com/macros/s/TestOnly/exec" };
+    window.WeddingQuestions = [{ text: "Q", choices: ["A", "B"], correctIndex: 0 }];
+  `);
+  run("--apps-script");
+  const site = join(realpathSync(dir), run("--pages").trim());
+  checkSite(site);
+  const index = join(site, "index.html");
+  const html = readFileSync(index, "utf8");
+  for (const [from, to, message] of [
+    ["default-src 'none'", "default-src *", /Content Security Policy/],
+    ["integrity=", "data-integrity=", /SRI/],
+    ['src="js/app.js"', 'src="https://example.org/app.js"', /resource/],
+    ["<title>", "<title>changed", /changed after build/],
+  ]) {
+    writeFileSync(index, html.replace(from, to));
+    assert.throws(() => checkSite(site), message);
+  }
+  writeFileSync(index, html);
+  writeFileSync(join(site, ".env"), "private");
+  assert.throws(() => checkSite(site), /Unexpected public file/);
+});
+
+test("fails when the private script depends on the build directory", (t) => {
+  const { dir } = publisher(t);
+  writeFileSync(join(dir, "custom-content.js"), `
+    window.WeddingSettings = { title: "Q", quizId: "sample" };
+    window.WeddingQuestions = [{ text: "Q", choices: ["A", "B"], correctIndex: 0 }];
+  `);
+  const file = join(dir, "tools/release.cjs");
+  writeFileSync(file, read("tools/release.cjs").replace("const script = receiverSource(rules);",
+    'const script = receiverSource(rules) + "\\n// " + root;'));
+  assert.throws(() => execFileSync(process.execPath, ["tools/check-site.cjs"],
+    { cwd: dir, stdio: "pipe" }), /Builds are not reproducible/);
 });

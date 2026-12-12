@@ -17,6 +17,9 @@ concurrency:
 jobs:
   verify:
     name: Test and build
+    permissions:
+      contents: read
+      pages: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -41,7 +44,7 @@ jobs:
         if: >-
           (github.repository_id == '1493574508' && github.repository == 'usuginus/wedding-quiz-kit' &&
            github.event.repository.private == false) ||
-          (github.event.repository.private && vars.QUIZ_DEPLOY == 'pages')
+          (github.event.repository.private && steps.build.outputs.target == 'static')
         env:
           VERIFIED_SITE: ${{ steps.build.outputs.site }}
           PRIVATE_REPO: ${{ github.event.repository.private }}
@@ -52,27 +55,37 @@ jobs:
           node tools/release.cjs
           node tools/check-site.cjs "$VERIFIED_SITE" "$mode"
           echo "path=$VERIFIED_SITE" >> "$GITHUB_OUTPUT"
-      - name: Prepare the verified Pages site
-        id: pages
+      # Pages の公開元を確認してから、必要な場合だけ GAS を更新する。
+      - name: Check GitHub Pages source
+        id: source
         if: >-
           github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-          (steps.static_site.outputs.path != '' || (github.event.repository.private && vars.QUIZ_DEPLOY == 'true'))
+          (github.event.repository.private || steps.static_site.outputs.path != '')
         env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/check-pages.cjs >> "$GITHUB_OUTPUT"
+      - name: Prepare the verified Pages site
+        id: pages
+        if: steps.source.outputs.enabled == 'true'
+        env:
+          TARGET: ${{ steps.build.outputs.target }}
           STATIC_SITE: ${{ steps.static_site.outputs.path }}
           GAS_DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
           VERIFIED_SITE: ${{ steps.build.outputs.site }}
         shell: bash
         run: |
-          if [[ -n "$STATIC_SITE" ]]; then
+          if [[ "$TARGET" == static && -n "$STATIC_SITE" ]]; then
             site="$STATIC_SITE"
-            echo "target=static" >> "$GITHUB_OUTPUT"
-          else
+          elif [[ "$TARGET" == live && -z "$STATIC_SITE" ]]; then
             node tools/release.cjs --apps-script
             site="$(node tools/release.cjs --pages)"
             node tools/check-site.cjs "$site"
             echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
-            echo "target=live" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unexpected deployment target."
+            exit 1
           fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           [[ "$site" =~ ^dist/[a-f0-9]{64}$ && "$site" == "$VERIFIED_SITE" ]]
           echo "path=$site" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

@@ -214,6 +214,8 @@ test("checks the endpoint and scoring script and keeps answers out of public bui
   }
   configure("", 0);
   run();
+  const build = () => execFileSync(process.execPath, ["tools/check-site.cjs"], { cwd: dir, encoding: "utf8" });
+  assert.match(build(), /^site=dist\/[a-f0-9]{64}\ntarget=static\n$/);
   assert.throws(() => run("--pages"), /GAS_DEPLOYMENT_ID/);
   configure("https://script.google.com/macros/s/Other/exec", 0);
   assert.throws(() => run("--pages"), /GAS_DEPLOYMENT_ID/);
@@ -222,6 +224,7 @@ test("checks the endpoint and scoring script and keeps answers out of public bui
   assert.throws(() => run("--pages"), /File not found: private\/apps-script\.js/);
   run("--apps-script");
   const site = run("--pages").trim();
+  assert.equal(build(), "site=" + site + "\ntarget=live\n");
   assert.match(site, /^dist\/[a-f0-9]{64}$/);
   configure(url, 1);
   run("--apps-script");
@@ -295,9 +298,9 @@ test("checks the actual Pages directory before upload and rejects modified resou
   `);
   run("--apps-script");
   const site = join(realpathSync(dir), run("--pages").trim());
-  checkSite(site);
+  assert.equal(checkSite(site), "live");
   assert.throws(() => checkSite(site, { demo: true }), /public demo/);
-  assert.throws(() => checkSite(site, { pagesOnly: true }), /QUIZ_DEPLOY=pages/);
+  assert.throws(() => checkSite(site, { pagesOnly: true }), /empty APPS_SCRIPT_ENDPOINT/);
   const index = join(site, "index.html");
   const html = readFileSync(index, "utf8");
   for (const [from, to, message] of [
@@ -338,6 +341,7 @@ test("only accepts a demo with no endpoint, QR code or outbound connections", (t
   run();
   const site = "dist/" + readdirSync(join(dir, "dist"))[0];
   check(site);
+  assert.equal(require("../tools/check-site.cjs").checkSite(join(realpathSync(dir), site)), "static");
   assert.match(readFileSync(join(dir, site, "index.html"), "utf8"), /connect-src 'none';/);
   assert.throws(() => check("../private"), /Invalid site directory/);
   mkdirSync(join(dir, "img"));

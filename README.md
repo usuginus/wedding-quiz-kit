@@ -1,8 +1,12 @@
 # Wedding Quiz Kit
 
-ブラウザで遊べる汎用クイズシステムです。問題と選択肢を自由に設定でき、回答を自動で採点して Google スプレッドシートに記録します。
+![Wedding Quiz Kit のトップ画面と、4つの選択肢から答えを選ぶ画面](./docs/images/wedding-quiz-kit.jpg)
 
-**問題と正解は [custom-content.js](./custom-content.js) に書きます。** 本番用のリポジトリと集計シートは非公開にしてください。参加者には、正解を含まない公開用サイトだけを案内します。
+ブラウザで遊べる、結婚式向けの汎用クイズキットです。問題と選択肢を自由に設定でき、回答を自動で採点して Google スプレッドシートに記録します。
+
+[![Use this template](./docs/images/use-this-template.svg)](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus)
+
+本番用のリポジトリを作るときは、**Choose visibility** で **Private** を選んでください。[custom-content.js](./custom-content.js) には正解が含まれます。集計シートも非公開にし、参加者にはクイズの公開URLだけを案内してください。
 
 ## まずは手元で試す
 
@@ -64,7 +68,7 @@ GitHub Actions を使わない場合は、[手動で公開する手順](#手動�
 
 ### 1. GitHub で公開先を設定する
 
-1. テンプレートを本番用の**非公開リポジトリ**にコピーし、既定のブランチを `main` にします。本番用の問題や正解、集計先のURLを入力したら、変更は非公開リポジトリにだけコミットしてください。
+1. [Use this template](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus) から作成したリポジトリが **Private** で、既定のブランチが `main` になっていることを確認します。
 2. **Settings → Pages → Source** で **GitHub Actions** を選びます。非公開リポジトリで Pages を使えるプランが必要です。リポジトリが非公開でも、サイトには誰でも見られる内容だけを載せてください。[GitHub Pages の公開設定](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 3. **Settings → Environments** で `quiz-gas` と `github-pages` を用意し、どちらも `main` からのみデプロイできるようにします。
 

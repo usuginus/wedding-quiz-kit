@@ -1,0 +1,23 @@
+name: 使い方の質問
+description: 設定や当日の使い方について質問できます。
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ここに書いた内容は公開されます。参加者の情報、本番の問題や正解、集計先の URL、認証情報は載せないでください。
+        脆弱性は [非公開の窓口](https://github.com/usuginus/wedding-quiz-kit/security/advisories/new) にご報告ください。
+  - type: textarea
+    id: question
+    attributes:
+      label: 質問内容
+      description: やりたいことと、どこで迷っているかを教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 確認したこと
+      description: README のどの手順まで進んだか、試したことがあれば教えてください。
+    validations:
+      required: false

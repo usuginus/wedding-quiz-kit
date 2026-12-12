@@ -1,0 +1,30 @@
+name: 機能の提案
+description: 新しい機能や使い勝手の改善を提案できます。
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ここに書いた内容は公開されます。参加者の情報、本番の問題や正解、集計先の URL、認証情報は載せないでください。
+        脆弱性は [非公開の窓口](https://github.com/usuginus/wedding-quiz-kit/security/advisories/new) にご報告ください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: どんな場面で困っていますか？
+      description: 主催者や参加者の立場で、今の手順や困りごとを教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: どうなると便利ですか？
+      description: 画面の動きや使い方の例があれば教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: ほかに試した方法
+      description: すでに工夫していることがあれば教えてください。
+    validations:
+      required: false

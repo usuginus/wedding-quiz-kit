@@ -297,6 +297,7 @@ test("checks the actual Pages directory before upload and rejects modified resou
   const site = join(realpathSync(dir), run("--pages").trim());
   checkSite(site);
   assert.throws(() => checkSite(site, { demo: true }), /public demo/);
+  assert.throws(() => checkSite(site, { pagesOnly: true }), /QUIZ_DEPLOY=pages/);
   const index = join(site, "index.html");
   const html = readFileSync(index, "utf8");
   for (const [from, to, message] of [
@@ -332,7 +333,7 @@ test("only accepts a demo with no endpoint, QR code or outbound connections", (t
     window.WeddingSettings = { title: "Q", quizId: "sample" };
     window.WeddingQuestions = [{ text: "Q", choices: ["A", "B"], correctIndex: 0 }];
   `);
-  const check = site => execFileSync(process.execPath, ["tools/check-site.cjs", site, "--demo"],
+  const check = (site, flag = "--demo") => execFileSync(process.execPath, ["tools/check-site.cjs", site, flag],
     { cwd: dir, stdio: "pipe" });
   run();
   const site = "dist/" + readdirSync(join(dir, "dist"))[0];
@@ -345,4 +346,5 @@ test("only accepts a demo with no endpoint, QR code or outbound connections", (t
   run();
   const withQr = readdirSync(join(dir, "dist")).find(hash => "dist/" + hash !== site);
   assert.throws(() => check("dist/" + withQr), /public demo/);
+  check("dist/" + withQr, "--pages-only");
 });

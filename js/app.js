@@ -24,7 +24,12 @@
   let quiz;
   document.title = byId("hero-title").textContent = config.title;
   byId("hero-lead").textContent = config.lead;
-  byId("organizer-notice").hidden = services.enabled;
+  // 手元でのプレビューにだけ、集計先の設定方法を表示する。
+  const showOrganizerNotice = !services.enabled && location.protocol === "file:";
+  byId("organizer-notice").hidden = !showOrganizerNotice;
+  if (!services.enabled && !showOrganizerNotice) {
+    byId("name-hint").textContent = "お名前と回答はこの端末にのみ保存されます。主催者には送信されません。";
+  }
   byId("start-btn").disabled = false;
   notice.hidden = true;
 
@@ -100,7 +105,7 @@
     const card = byId(finished ? "result-card" : quiz.reviewing() ? "review-card" : "quiz-card");
     for (const section of document.querySelectorAll(".card")) section.hidden = section !== card;
     byId("hero-lead").hidden = true;
-    if (finished && !services.enabled) card.append(byId("organizer-notice"));
+    if (finished && showOrganizerNotice) card.append(byId("organizer-notice"));
     if (finished) renderStatus();
     else if (quiz.reviewing()) renderReview();
     else renderQuestion();

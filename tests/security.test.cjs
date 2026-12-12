@@ -20,6 +20,9 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
     ["github.event.repository.private", "true"],
     ["github.repository_id == '1493574508'", "true"],
     ["needs.receiver.result == 'success'", "true"],
+    ["needs.pages.result == 'success'", "true"],
+    ["vars.QUIZ_DEPLOY == 'pages'", "true"],
+    ["pull-requests: write", "contents: write"],
     ["needs.verify.outputs.target == 'live'", "true"],
     ["run: node --test", "run: echo secrets.GOOGLE_CLIENT_SECRET"],
   ]) {

@@ -91,3 +91,24 @@ test("restores reviewed and submitted quizzes and ignores invalid or expired rec
   storage.clearPreview();
   assert.equal(storage.load(), null);
 });
+
+test("only shows setup instructions in local previews and explains uncollected answers online", () => {
+  for (const [protocol, enabled, showNotice, localOnly] of [
+    ["file:", false, true, false],
+    ["https:", false, false, true],
+    ["https:", true, false, false],
+  ]) {
+    const elements = {};
+    const document = { getElementById(id) {
+      return elements[id] ??= { addEventListener() {}, textContent: "" };
+    } };
+    const appWindow = {
+      WeddingConfig: config, WeddingQuiz: quiz, WeddingProgress: { load: () => null },
+      WeddingServices: { enabled }, addEventListener() {},
+    };
+    vm.runInNewContext(readFileSync(join(__dirname, "../js/app.js"), "utf8"),
+      { window: appWindow, document, location: { protocol } });
+    assert.equal(elements["organizer-notice"].hidden, !showNotice);
+    assert.equal(Boolean(elements["name-hint"]?.textContent.includes("送信されません")), localOnly);
+  }
+});

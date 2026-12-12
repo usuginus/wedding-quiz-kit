@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const workflow = ".github/workflows/quiz.yml";
-const approved = "a132cecc0bacae3166ff6d1e2b403c69ca9b6a8410e0070a85d49c9a4f498094";
+const approved = "16e6f607dd35dd86d1f9531e972014a842eec8716b6119f3e9bfb25e0507144f";
 
 function files() {
   return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],

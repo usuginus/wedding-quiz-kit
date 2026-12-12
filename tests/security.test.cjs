@@ -18,6 +18,9 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
     [/@[a-f0-9]{40}/, "@main"],
     ["persist-credentials: false", "persist-credentials: true"],
     ["github.event.repository.private", "true"],
+    ["github.repository_id == '1493574508'", "true"],
+    ["needs.receiver.result == 'success'", "true"],
+    ["needs.verify.outputs.target == 'live'", "true"],
     ["run: node --test", "run: echo secrets.GOOGLE_CLIENT_SECRET"],
   ]) {
     const changed = workflow.replace(before, after);

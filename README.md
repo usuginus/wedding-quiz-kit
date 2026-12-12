@@ -4,7 +4,9 @@
 
 ブラウザで遊べる、結婚式向けの汎用クイズキットです。問題と選択肢を自由に設定でき、回答を自動で採点して Google スプレッドシートに記録します。
 
-[![Use this template](./docs/images/use-this-template.svg)](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus)
+[![デモを試す](./docs/images/try-demo.svg)](https://usuginus.github.io/wedding-quiz-kit/) [![Use this template](./docs/images/use-this-template.svg)](https://github.com/new?template_name=wedding-quiz-kit&template_owner=usuginus)
+
+デモでは、名前と回答はお使いのブラウザにだけ保存されます。架空の名前でお試しください。
 
 本番用のリポジトリを作るときは、**Choose visibility** で **Private** を選んでください。[custom-content.js](./custom-content.js) には正解が含まれます。集計シートも非公開にし、参加者にはクイズの公開URLだけを案内してください。
 

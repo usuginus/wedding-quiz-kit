@@ -19,12 +19,12 @@
   link.href = preview ? "index.html" : "./";
   destination.textContent = preview ? "公開後はここに参加用URLが表示されます。" : link.href;
   const invite = document.getElementById("instructions");
-  invite.textContent = "テーブルの皆さまでご参加ください。";
+  invite.textContent = "リンクを開いてご参加ください。";
   if (window.WeddingSettings.hasQr) {
     const image = document.getElementById("qr");
     image.onload = () => {
       image.hidden = false;
-      invite.textContent = "QRコードを読み取り、テーブルの皆さまでご参加ください。";
+      invite.textContent = "QRコードを読み取ってご参加ください。";
     };
     image.src = "img/qr.png";
   }

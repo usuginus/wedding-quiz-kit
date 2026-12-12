@@ -5,7 +5,7 @@
   const storage = window.WeddingProgress;
   const notice = byId("quiz-unavailable");
   if (!config || !services || !storage || !window.WeddingQuiz || config.error) {
-    notice.textContent = config?.error || "クイズを読み込めません。スタッフにお知らせください。";
+    notice.textContent = config?.error || "クイズを読み込めません。主催者にお知らせください。";
     return;
   }
   const { questions } = config;
@@ -14,17 +14,17 @@
   const next = byId("next-btn");
   const retry = byId("retry-btn");
   const messages = {
-    sent: ["回答を受け付けました", "ご参加ありがとうございます。正解は会場で発表します。"],
-    sending: ["回答を送信しています…", "受付が完了するまで、この画面を開いたままお待ちください。"],
-    pending: ["送信を確認できませんでした", "通信が戻ったときや、このページを再び開いたときに自動で再送します。"],
+    sent: ["回答を受け付けました", "ご参加ありがとうございました。"],
+    sending: ["回答を送信しています…", "この画面を開いたまま、しばらくお待ちください。"],
+    pending: ["回答が届いたか確認できませんでした", "通信が復旧したときや、このページを開き直したときに自動で再送します。"],
     failed: ["回答を送信できませんでした", "画面を閉じずにもう一度お試しください。"],
-    rejected: ["回答を受け付けられませんでした", "この画面をスタッフにお見せください。"],
-    preview: ["お試しはここまでです", "集計先が未設定のため、回答は送信していません。"],
+    rejected: ["回答を受け付けられませんでした", "主催者にお問い合わせください。"],
+    preview: ["回答が完了しました", "ご参加ありがとうございました。"],
   };
   let quiz;
   document.title = byId("hero-title").textContent = config.title;
   byId("hero-lead").textContent = config.lead;
-  byId("preview").hidden = services.enabled;
+  byId("organizer-notice").hidden = services.enabled;
   byId("start-btn").disabled = false;
   notice.hidden = true;
 
@@ -100,6 +100,7 @@
     const card = byId(finished ? "result-card" : quiz.reviewing() ? "review-card" : "quiz-card");
     for (const section of document.querySelectorAll(".card")) section.hidden = section !== card;
     byId("hero-lead").hidden = true;
+    if (finished && !services.enabled) card.append(byId("organizer-notice"));
     if (finished) renderStatus();
     else if (quiz.reviewing()) renderReview();
     else renderQuestion();
@@ -141,7 +142,7 @@
 
   function renderReview() {
     const { answers, playerName } = quiz.progress;
-    byId("review-name").textContent = "テーブル名　" + playerName;
+    byId("review-name").textContent = "お名前　" + playerName;
     const list = byId("answer-review");
     list.replaceChildren();
     questions.forEach((question, i) => {

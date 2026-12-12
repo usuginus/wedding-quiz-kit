@@ -1,128 +1,143 @@
 # Wedding Quiz Kit
 
-## 披露宴のテーブル対抗クイズ
+ブラウザで遊べる汎用クイズシステムです。問題と選択肢を自由に設定でき、回答を自動で採点して Google スプレッドシートに記録します。
 
-テーブルごとにスマートフォン1台で参加するクイズです。テーブル名を入力し、全問に答えたら一覧で見直して提出します。正解は司会者が会場で発表します。
+**問題と正解は [custom-content.js](./custom-content.js) に書きます。** 本番用のリポジトリと集計シートは非公開にしてください。参加者には、正解を含まない公開用サイトだけを案内します。
 
-**編集するファイルは [custom-content.js](./custom-content.js) です。** このファイルには正解が入っています。本番用のソースと集計シートは非公開にしてください。公開するのは自動生成したゲスト用サイトだけです。
+## まずは手元で試す
 
-## 手元で試す
+[index.html](./index.html) をブラウザで開くだけで試せます。集計先のURLが空欄の間は、回答画面と完了画面に主催者向けの案内が表示されます。回答を提出しても外部には送信されません。
 
-1. [index.html](./index.html) をブラウザーで開きます。インストールは不要です。集計先が空欄の間はお試し版として動き、回答は外部に送信されません。
-2. テーブル名を入力して「クイズを始める」を押します。選択肢を選ぶとこの端末に回答が保存されます。
-3. 最終問題で「回答を確認」を押します。回答を直すには、一覧の「変更」から選び直し、「回答を確認」で一覧に戻ります。
-4. 「回答を提出」で確定します。お試し版では「もう一度試す」でやり直せます。本番では集計先から受領の返事が届くと「回答を受け付けました」と表示します。
+1. 名前を入力して「クイズを始める」を押します。
+2. 全問に答えたら「回答を確認」を押します。答えを直したいときは、該当する問題の「変更」を押して選び直します。
+3. 一覧で答えを確認し、「回答を提出」を押します。集計先が未設定の場合は、完了画面で「最初からやり直す」を押すと、名前と回答が消えてトップページに戻ります。
 
-## 問題を編集する
+## 問題を作る
 
-`custom-content.js` の `WeddingQuestions` に次のような問題を1〜100問並べます。選択肢は各問2〜100件です。`correctIndex` は**先頭が0**です。
+`custom-content.js` の `WeddingQuestions` に、問題を1問ずつ追加します。問題は1〜100問、選択肢は1問につき2〜100個です。
+
+**正解の番号は 0 から数えます。** たとえば、次の問題で「オムライス」を正解にするなら、`correctIndex` は `1` です。
 
 ```js
 {
   text: "ふたりが初めて一緒に作った料理は？",
   choices: ["カレー", "オムライス", "餃子"],
-  correctIndex: 1, // 2番目の「オムライス」が正解
+  correctIndex: 1,
 },
 ```
 
-`WeddingSettings` で以下を設定します。
+タイトルや締切は、同じファイルの `WeddingSettings` で設定します。
 
-| 項目 | 内容 |
+| 項目 | 設定方法 |
 | --- | --- |
-| `title`、`lead` | タイトルと紹介文。紹介文は `\n` で改行できます。 |
-| `quizId` | イベントごとに変える識別子。回答受付中は変えません。 |
-| `APPS_SCRIPT_ENDPOINT` | 集計先のウェブアプリのURL。下の初期設定後に入力します。 |
-| `deadline` | 案内画面に表示する締切の文言。空欄なら表示しません。 |
-| `closesAt`、`maxRows` | 任意。サーバー到着時刻で判定する締切と、見出しを含む行数上限。例として201なら200件まで受け付けます。 |
+| `title`、`lead` | タイトルと紹介文を入力します。紹介文は `\n` で改行できます。 |
+| `quizId` | イベントごとに別のIDを付けます。受付中は変更しないでください。 |
+| `APPS_SCRIPT_ENDPOINT` | 次の手順で取得するウェブアプリのURLを貼り付けます。 |
+| `deadline` | 案内画面に表示する締切です。空欄なら表示されません。ここに時刻を書いても受付は終了しません。 |
+| `closesAt` | 自動で締め切る場合に指定します。締切に間に合ったかどうかは、回答がサーバーに届いた時刻で判定します。 |
+| `maxRows` | 回答数を制限する場合に指定します。見出しの1行を含むので、200件まで受け付けるなら `201` にします。 |
 
-## 初回の集計設定
+## 回答をスプレッドシートに集計する
 
-Node.js 22 以降を使います。npmや追加パッケージは不要です。設定は実行可能な JavaScript なので、内容を確認したコピーで実行してください。
+初回のみ、Google Apps Script（GAS）に採点用のスクリプトを貼り付けます。生成には Node.js 22 以降を使います。npm や追加のパッケージは不要です。
+
+生成時に `custom-content.js` を JavaScript として実行します。ファイルの中身を確認してから、リポジトリのルートで次のコマンドを実行してください。
 
 ```sh
 node --test
 node tools/release.cjs --apps-script
 ```
 
-1. 新しい非公開の Google スプレッドシートから「拡張機能 → Apps Script」を開きます。このクイズ専用のプロジェクトを使います。
-2. 生成された **`private/apps-script.js`** を先頭のコメントも含めて全文貼り付け、保存します。エディタで `setup` を実行し、権限を承認します。「集計結果」シートを準備し、集計先IDを登録します。
-3. ウェブアプリとして、自分の権限で実行し全員がアクセスできるようにデプロイします。末尾が `/exec` のURLを `APPS_SCRIPT_ENDPOINT` に設定してください。このURLは参加者からも見えます。
-4. 下の自動更新を設定します。公開後は必ずテスト回答を送り、1行だけ記録され、F列の得点が合っていることを確認します。同点時の受信順にはJ列のサーバー受信時刻を使えます。
+1. 非公開の Google スプレッドシートを新規作成し、「拡張機能」→「Apps Script」を開きます。このプロジェクトはクイズ専用にしてください。
+2. **`private/apps-script.js`** の中身を先頭のコメントも含めてすべて貼り付け、保存します。
+3. エディタで `setup` を実行し、必要な権限を許可します。「集計結果」シートが作成され、スプレッドシートのIDが登録されます。
+4. ウェブアプリとしてデプロイします。実行するユーザーは「自分」、アクセスできるユーザーは「全員」を選びます。
+5. 末尾が `/exec` のURLをコピーし、`custom-content.js` の `APPS_SCRIPT_ENDPOINT` に貼り付けます。このURLは参加者にも見えます。
 
-正解表は集計用スクリプトにだけ埋め込みます。提出された選択肢番号をもとに集計側で採点し、参加者には受付状況と提出IDだけを返します。
+採点は GAS で行います。参加者の端末に返すのは受付状況と提出IDだけです。
 
-## 会場での案内
+## GitHub Actions で自動公開する
 
-公開した [quiz-invite.html](./quiz-invite.html) を投影または印刷してください。同じフォルダーのクイズへのリンクと参加用URLを表示します。QRコードを載せる場合は、**クイズ本体の公開URL**を使って事前にPNG画像を作り、`img/qr.png` として保存してから再公開します。フォルダーがなければ作成します。画像がなくてもリンクで参加できます。URLを変えたときは画像も差し替え、会場で実際に読み取ってください。
+設定が済むと、`main` に変更が入るたびに [Test / Build / Deploy](./.github/workflows/quiz.yml) がテストとビルドを実行します。どちらも成功すると、GAS を更新してから GitHub Pages にサイトを公開します。プルリクエストと公開リポジトリでは、テストとビルドの確認までで止まります。
 
-## GitHub Actions で GAS と Pages を自動更新する
+GitHub Actions を使わない場合は、[手動で公開する手順](#手動で公開する)に進んでください。
 
-初回の設定後は、`custom-content.js` の変更を `main` にマージすると [クイズの検証と公開](./.github/workflows/quiz.yml) がテスト、配布物の検証、指定の Apps Script の更新、GitHub Pages の公開を順番に行います。毎回の貼り付けや公開用ブランチへの送信は不要です。PR と公開テンプレートではテストと生成確認だけを行います。
+### 1. GitHub で公開先を設定する
 
-### 1. 本番用の非公開リポジトリを準備
+1. テンプレートを本番用の**非公開リポジトリ**にコピーし、既定のブランチを `main` にします。本番用の問題や正解、集計先のURLを入力したら、変更は非公開リポジトリにだけコミットしてください。
+2. **Settings → Pages → Source** で **GitHub Actions** を選びます。非公開リポジトリで Pages を使えるプランが必要です。リポジトリが非公開でも、サイトには誰でも見られる内容だけを載せてください。[GitHub Pages の公開設定](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+3. **Settings → Environments** で `quiz-gas` と `github-pages` を用意し、どちらも `main` からのみデプロイできるようにします。
 
-1. テンプレートを **非公開** の新しいリポジトリにコピーし、既定ブランチを `main` にします。正解入りのソースを公開リポジトリにコミットしないでください。
-2. 上の集計設定で取得したURLを保存し、集計先を確認します。
-3. リポジトリの 「設定 → ページ → 公開元」（Settings → Pages → Source）で **GitHub Actions** を選びます。非公開リポジトリで Pages を利用できるプランが必要です。配信サイトは公開される前提で掲載内容を選びます。[GitHub Pages の公開設定](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-4. 「設定 → 環境」（Settings → Environments）で `quiz-gas` と `github-pages` を用意し、それぞれデプロイ可能なブランチを `main` に制限します。自動反映できる人を絞り、ワークフローと `tools/` の変更はマージ前にレビューしてください。
+`main` を更新できる人は必要最小限に絞ってください。特にワークフローや `tools/` の変更は、マージ前にレビューしてください。
 
-### 2. Google 認証を設定
+### 2. Google の認証情報を用意する
 
-[Google の有効化手順](https://developers.google.com/apps-script/api/how-tos/enable?hl=ja) に従って Google Cloud プロジェクトで Apps Script API を有効にし、[Apps Script のユーザー設定](https://script.google.com/home/usersettings) でも API アクセスを許可します。OAuth 権限は指定したスクリプト以外にも及ぶので、イベント専用の Google アカウントを推奨します。
+Google Cloud で [Apps Script API を有効にし](https://developers.google.com/apps-script/api/how-tos/enable?hl=ja)、[Apps Script のユーザー設定](https://script.google.com/home/usersettings) でも API へのアクセスを許可します。ほかのスクリプトを編集する権限も付与されるため、イベント専用の Google アカウントをおすすめします。
 
-1. Google Cloud でウェブアプリ用の OAuth クライアントを作成し、承認済みリダイレクト URI に `https://developers.google.com/oauthplayground` を登録します。
-2. [Google OAuth Playground](https://developers.google.com/oauthplayground/) の設定で 「自分の認証情報を使う」（Use your own OAuth credentials）を有効にし、作成したクライアントIDとシークレットを入力します。アクセスの種類（Access type）は「オフライン」（Offline）を選びます。
-3. スコープ欄に次の2つをスペース区切りで指定し、初回デプロイしたアカウントで承認します。「認可コードをトークンと交換」（Exchange authorization code for tokens）で取得した更新トークン（Refresh token）を使います。
+1. Google Cloud でウェブアプリ用の OAuth クライアントを作成します。承認済みのリダイレクト URI に `https://developers.google.com/oauthplayground` を登録します。
+2. [Google OAuth Playground](https://developers.google.com/oauthplayground/) の設定で **Use your own OAuth credentials** にチェックを入れ、クライアントIDとシークレットを入力します。**Access type** は **Offline** を選びます。
+3. 次の2つのスコープをスペースで区切って入力し、ウェブアプリをデプロイしたアカウントで承認します。
 
 ```text
 https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments
 ```
 
-Google の外部向け OAuth アプリが テスト中（Testing）の場合、このスコープでは更新トークンが7日で失効します。イベント直前にも動作を確認してください。[Google のトークン有効期限](https://developers.google.com/identity/protocols/oauth2?hl=ja#expiration)
+**Exchange authorization code for tokens** を押して、**Refresh token** を取得します。外部向けの OAuth アプリで公開ステータスが **Testing** の場合、この設定では[更新トークンが7日で失効します](https://developers.google.com/identity/protocols/oauth2?hl=ja#expiration)。本番直前にも自動更新が動くことを確認してください。
 
-GitHub の「設定 → 環境 → `quiz-gas` → 環境のシークレット」（Settings → Environments → quiz-gas → Environment secrets）に次の4つを登録します。値をソース、ログ、チャットに貼らないでください。
+### 3. GitHub に認証情報とデプロイ先を登録する
+
+**Settings → Environments → quiz-gas → Environment secrets** に次の4つを登録します。値をコードやログ、チャットに残さないでください。
 
 | 名前 | 値 |
 | --- | --- |
 | `GAS_SCRIPT_ID` | Apps Script の「プロジェクトの設定」にあるスクリプトID |
-| `GOOGLE_CLIENT_ID` | 作成した OAuth クライアントID |
+| `GOOGLE_CLIENT_ID` | OAuth クライアントID |
 | `GOOGLE_CLIENT_SECRET` | 同じクライアントのシークレット |
-| `GOOGLE_REFRESH_TOKEN` | 上で取得した更新トークン |
+| `GOOGLE_REFRESH_TOKEN` | OAuth Playground で取得した更新トークン |
 
-### 3. 自動反映を有効にする
-
-GitHub の「設定 → シークレットと変数 → アクション → 変数」（Settings → Secrets and variables → Actions → Variables）に次の2つをリポジトリ変数（Repository variables）として登録します。
+次に、**Settings → Secrets and variables → Actions → Variables** の **Repository variables** に次の2つを登録します。
 
 | 名前 | 値 |
 | --- | --- |
-| `GAS_DEPLOYMENT_ID` | 公開URLの `/s/` と `/exec` の間のデプロイID。スクリプトIDは別の値です。 |
-| `QUIZ_DEPLOY` | 自動公開する場合は `true`。未設定のときは検証だけを実行します。 |
+| `GAS_DEPLOYMENT_ID` | ウェブアプリのURLの `/s/` と `/exec` の間にあるデプロイID。スクリプトIDとは別の値です。 |
+| `QUIZ_DEPLOY` | 自動公開を有効にするには `true` を指定します。未設定ならテストとビルドの確認だけを行います。 |
 
-「アクション」（Actions）で **クイズの検証と公開** を選び、「ワークフローを実行」（Run workflow）で `main` を指定し、初回の配信とテスト回答を確認します。以後は `main` に変更が反映されるたびに実行します。Pages に渡すのは検証済みの配布ディレクトリ1つだけです。正解入りの受信スクリプトは一時環境で生成し、Git や成果物には保存しません。
+### 4. サイトを公開する
 
-### 更新失敗時
+**Actions → Test / Build / Deploy → Run workflow** で `main` を選んで実行します。GAS に変更がある場合は、保存したバージョンの内容を確認してから、同じデプロイIDで更新します。GitHub Pages に渡すのは検証済みのサイトだけです。正解を含むスクリプトは実行中に生成し、Git にも Actions の成果物にも保存しません。
 
-- [Apps Script の更新 API](https://developers.google.com/apps-script/api/reference/rest/v1/projects/updateContent?hl=ja) は全ファイルを置換します。専用の生成スクリプト1本と既存のマニフェストだけを許可し、未公開の別編集、集計先の不一致を検出したら停止します。デプロイ中はエディタで並行編集しないでください。
-- GAS の変更がなければ新しいバージョンを作らずに Pages へ進みます。更新する場合は保存済みのバージョンを照合し、同じデプロイIDに反映します。GAS の処理に失敗した場合、Pages は更新されません。
-- 2サービスの同時切り替えはできません。Pages だけ失敗した場合は GAS が先に更新されています。最新の `main` で 「ワークフローを実行」（Run workflow）を再実行してください。元に戻す場合は対象の変更を取り消すコミットを作成して `main` に反映します。回答受付中に問題や正解を変更すると旧画面と採点がずれるので、切り替えは受付前に済ませます。
+### 自動更新に失敗したら
 
-## 自動更新を使わない場合
+- **GAS の更新に失敗した場合**は、Pages も更新されません。[Apps Script の更新 API](https://developers.google.com/apps-script/api/reference/rest/v1/projects/updateContent?hl=ja) はプロジェクト内の全ファイルを置き換えます。上書き事故を防ぐため、生成したスクリプトとマニフェスト以外にファイルがある場合や、エディタに未公開の変更が残っている場合は、更新を中止します。デプロイ先のIDが正しいかも確認してください。更新中はエディタでの編集を避けてください。
+- **Pages の公開だけに失敗した場合**は、GAS が先に更新されていることがあります。最新の `main` から **Run workflow** を実行してください。GAS の内容がすでに最新なら、新しいバージョンは作りません。
+- **元に戻す場合**は、変更を取り消すコミットを作成し、`main` に反映してください。問題と正解が食い違わないよう、更新は受付開始前に済ませてください。
 
-問題を変更したら `node tools/release.cjs --apps-script` で再生成し、集計用のコードを貼り直して既存デプロイを更新します。`node tools/release.cjs` でゲスト用サイトを作成し、表示された `dist/<SHA-256>/` の**中身だけ**をまとめてHTTPSで配信します。JSとCSSの整合性を照合するため、配信時のコードの書き換えは無効にしてください。
+## 手動で公開する
+
+1. 問題や正解を変更したら、`node tools/release.cjs --apps-script` を実行します。`private/apps-script.js` の中身を貼り直し、既存のウェブアプリを更新します。
+2. `node tools/release.cjs` を実行し、表示された `dist/<SHA-256>/` の**中身だけ**を HTTPS で配信します。配信時に JavaScript や CSS が書き換わると整合性のチェックに失敗するため、コードの自動変換や最小化は無効にしてください。
+
+## 本番前に確認すること
+
+- **回答を1件送ってみる。** 公開したサイトで「回答を受け付けました」と表示されたら、「集計結果」に1行だけ追加され、F列の得点が正しいことを確認します。同点のときに早い順で順位を決めるなら、J列の受信時刻を使えます。
+- **会場での案内を用意する。** 公開した [quiz-invite.html](./quiz-invite.html) を投影するか、印刷して使います。参加用のURLとクイズへのリンクが表示されます。
+- **QRコードを使う場合は、会場で読み取ってみる。** QRコードにはクイズ本体の公開URLを使います。画像を `img/qr.png` に保存してから、サイトを再公開してください。`img/` がなければ作成します。URLを変更したら画像も差し替えてください。
 
 ## 当日の注意点
 
-- 開始から24時間は同じ端末で再開できます。保存が制限されたブラウザーでは、ページを閉じると回答が失われます。
-- 通信断のときは、端末に保存した未送信の回答を通信復帰や再訪時に再送します。「もう一度送信」も使えます。再送期限は回答完了から24時間です。サーバー側の締切後に初めて届く回答は受け付けません。
-- 同じ提出IDの再送は重複登録しません。匿名参加のため、別端末からの再参加や大量アクセスを完全には防げません。
-- 配信ファイルはCSPと整合性ハッシュで保護します。HTMLや配信アカウント自体が改変された場合には防げないため、管理権限を限定してください。
+- クイズを始めてから24時間以内なら、同じ端末で続きから答えられます。ブラウザが端末への保存を制限している場合は、ページを閉じると回答が消えます。
+- 通信が途切れても、端末に保存できた回答は、通信が復旧したときやページを開き直したときに自動で再送されます。「もう一度送信」も使えます。再送できるのは回答を終えてから24時間です。締切後に初めてサーバーに届いた回答は受け付けません。
+- 同じ提出IDで再送しても、二重に集計されることはありません。ログインは不要なため、別の端末からの再参加や大量のアクセスは完全には防げません。
+- 公開サイトでは CSP で読み込み先を制限し、ハッシュでファイルの改ざんを検知します。ただし、HTML 自体を書き換えられると、これらの対策も無効にされるおそれがあります。公開先の管理権限を渡す相手は最小限に絞ってください。
 
-## 開発と変更の提案
+## 開発に参加する方へ
 
-コミットメッセージとプルリクエストのタイトルは英語の Conventional Commits 形式で記述します。例は `feat: add answer review before submission` と `fix: prevent duplicate submissions` です。プルリクエストの本文には変更の目的と確認した内容を日本語で記載してください。
+コミットメッセージとプルリクエストのタイトルは、英語で Conventional Commits の形式にそろえてください（例：`fix: prevent duplicate submissions`）。プルリクエストの本文には、変更の目的と確認したことを日本語で書いてください。
 
-`node --test` でテストを実行し、`node tools/release.cjs` で公開用ファイルを確認できます。実際の参加者情報や認証情報、生成した `private/` と `dist/` はコミットしないでください。
+`node --test` でテストを実行し、`node tools/release.cjs` で公開用ファイルを確認できます。参加者の個人情報や認証情報、生成した `private/` と `dist/` はコミットしないでください。
 
 ## ライセンス
 
 [MIT](./LICENSE) © 2024
+
+見出しには Google Fonts の [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) を使っています。欧文フォントを[ライセンス](./fonts/OFL.txt)と一緒に同梱しているため、ページを開いても Google Fonts への通信は発生しません。

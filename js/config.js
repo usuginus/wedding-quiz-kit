@@ -12,7 +12,7 @@
     }
     if (typeof endpoint !== "string" || (endpoint &&
         !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint))) {
-      return "集計先にはウェブアプリの /exec URL を指定してください。試すだけなら空欄にします。";
+      return "集計先には末尾が /exec のウェブアプリのURLを入力してください。試すだけなら空欄でかまいません。";
     }
     if (!Array.isArray(source) || !source.length || source.length > 100) {
       return "問題は1〜100問にしてください。";
@@ -22,7 +22,7 @@
       if (!hasText(question?.text)) return label + "問題文を入力してください。";
       const choices = question.choices;
       if (!Array.isArray(choices) || choices.length < 2 || choices.length > 100 ||
-          !Array.from(choices).every(hasText)) return label + "選択肢は空欄のない2〜100件にしてください。";
+          !Array.from(choices).every(hasText)) return label + "選択肢は2〜100個にしてください。空欄の選択肢は使えません。";
     }
     return "";
   }

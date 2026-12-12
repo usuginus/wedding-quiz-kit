@@ -9,7 +9,7 @@ const script = fs.readFileSync(path.join(__dirname, "../js/services.js"), "utf8"
 const endpoint = "https://script.google.com/macros/s/TestOnly/exec";
 const submission = {
   submissionId: "example",
-  name: "Table",
+  name: "Sample",
   answers: "1",
   questionCount: 1,
   startedAt: new Date().toISOString(),
@@ -22,7 +22,7 @@ function setup({ disabled = false, blocked = false } = {}) {
   const records = Object.create(null);
   const localStorage = Object.create({
     setItem(key, value) {
-      if (blocked) throw new Error("端末に保存できません");
+      if (blocked) throw new Error("Storage unavailable");
       records[key] = value;
       this[key] = value;
     },
@@ -50,7 +50,7 @@ function setup({ disabled = false, blocked = false } = {}) {
     clearTimeout() {},
     async fetch(url, options) {
       requests.push({ url, options });
-      if (!receipt) throw new Error("通信できません");
+      if (!receipt) throw new Error("Network unavailable");
       return { ok: true, json: async () => receipt };
     },
   };
@@ -61,7 +61,7 @@ function setup({ disabled = false, blocked = false } = {}) {
   };
 }
 
-test("通信断時は回答を1件だけ保持し、送信項目を絞って提出IDが一致する受領応答を待つ", async () => {
+test("queues one offline submission, sends only allowed fields, and waits for a matching receipt", async () => {
   const { service, records, localStorage, requests, events, respond } = setup();
   respond(null);
   await service.submitAnswers({ ...submission, extra: "unused", score: 0 });
@@ -90,7 +90,7 @@ test("通信断時は回答を1件だけ保持し、送信項目を絞って提�
   assert.equal(events.at(-1), "sent");
 });
 
-test("同時に再送しても処理は重複せず、受付を拒否された回答は再送しない", async () => {
+test("deduplicates concurrent retries and stops retrying rejected submissions", async () => {
   const { service, records, requests, events, respond } = setup();
   respond({ status: "rejected", submissionId: "example" });
   await Promise.all([
@@ -103,7 +103,7 @@ test("同時に再送しても処理は重複せず、受付を拒否された�
   assert.equal(events.at(-1), "rejected");
 });
 
-test("端末に保存できないときも直接送信し、通信断による失敗を表示する", async () => {
+test("sends without local storage and reports offline failures", async () => {
   const { service, events, respond } = setup({ blocked: true });
   await service.submitAnswers(submission);
   assert.equal(events.at(-1), "sent");
@@ -112,7 +112,7 @@ test("端末に保存できないときも直接送信し、通信断による�
   assert.equal(events.at(-1), "failed");
 });
 
-test("集計が無効なときは再開時も回答を送信せず再送待ちにも登録しない", async () => {
+test("skips sending and queuing in preview mode, even after a reload", async () => {
   const { service, records, requests } = setup({ disabled: true });
   await service.submitAnswers(submission);
   service.resumeSubmission(submission);

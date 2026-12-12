@@ -2,18 +2,24 @@
   box-sizing: border-box;
 }
 
+html {
+  background: #f8f6fb;
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   color: #382d56;
-  background: #f8f6fb;
   font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
 main {
   width: min(100%, 177.78vh);
+  width: min(100%, 177.78dvh);
   aspect-ratio: 16 / 9;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 34%;
@@ -86,6 +92,7 @@ a {
 @media screen and (max-aspect-ratio: 1/1) {
   main {
     min-height: 100vh;
+    min-height: 100dvh;
     aspect-ratio: auto;
     grid-template-columns: 1fr;
     gap: 2rem;

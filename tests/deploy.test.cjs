@@ -49,12 +49,12 @@ function google() {
       state.versions.set(2, snapshot);
       return response({ versionNumber: 2 });
     }
-    throw new Error("想定外のリクエスト");
+    throw new Error("Unexpected request");
   };
   return state;
 }
 
-test("保存した版を照合し、既存のウェブアプリを維持して変更のない更新を省く", async () => {
+test("verifies the saved version, preserves the deployment, and skips unchanged builds", async () => {
   const googleApi = google();
   const config = { ...googleApi.config, versionNumber: 2 };
   await deploy(env, next, googleApi.request);
@@ -67,7 +67,7 @@ test("保存した版を照合し、既存のウェブアプリを維持して�
   ]);
 });
 
-test("想定外のファイル、管理対象外のスクリプト、別のプロジェクト、未公開の変更があれば停止する", async () => {
+test("aborts before writing to an unexpected project or overwriting unpublished edits", async () => {
   for (const change of [
     state => state.head.files.push({ name: "other" }),
     state => state.head.files[1].source = "function anotherApp(){}",
@@ -82,16 +82,16 @@ test("想定外のファイル、管理対象外のスクリプト、別のプ�
   }
 });
 
-test("保存済みの内容で再試行でき、並行編集された版は公開しない", async () => {
+test("reuses staged changes and blocks deployment after a concurrent edit", async () => {
   const state = google();
   state.head.files[1].source = next;
   state.race = true;
-  await assert.rejects(deploy(env, next, state.request), /照合/);
+  await assert.rejects(deploy(env, next, state.request), /Could not verify the new Apps Script version/);
   assert.deepEqual(state.writes, [["POST", "versions"]]);
   assert.equal(state.config.versionNumber, 1);
 });
 
-test("認証情報がない場合は停止し、外部サービスのエラー本文を表示しない", async () => {
+test("requires credentials and keeps upstream error details out of logs", async () => {
   await assert.rejects(deploy({}, next, google().request), /GAS_SCRIPT_ID/);
   await assert.rejects(deploy(env, next, async () => { throw new Error("sensitive"); }),
     error => /OAuth/.test(error.message) && !error.message.includes("sensitive"));

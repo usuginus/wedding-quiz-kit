@@ -1,4 +1,4 @@
-// 手元で公開用ファイルを作成する。自分で内容を確認したプロジェクトでのみ実行する。
+// 設定ファイルを JavaScript として実行するので、事前に中身を確認しておく。
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -10,9 +10,9 @@ const hashes = new Map();
 
 function read(name) {
   const file = path.resolve(root, name);
-  if (!fs.existsSync(file)) throw new Error(name + " が見つかりません。ファイルの場所を確認してください。");
+  if (!fs.existsSync(file)) throw new Error("File not found: " + name);
   if (!file.startsWith(root + path.sep) || fs.realpathSync(file) !== file || !fs.statSync(file).isFile()) {
-    throw new Error("プロジェクト内の通常ファイルを指定してください。対象ファイル　" + name);
+    throw new Error("Expected a regular file inside the project: " + name);
   }
   return fs.readFileSync(file);
 }
@@ -27,8 +27,8 @@ for (const name of ["custom-content.js", "js/config.js"]) {
     vm.runInContext(code, context, { filename: name, timeout: 1000 });
   } catch (error) {
     const line = error?.stack?.match?.(/^(?:custom-content|js\/config)\.js:(\d+)/)?.[1];
-    const location = line ? name + " の " + line + " 行目" : name;
-    throw new Error(location + " を読み込めません。引用符、カンマ、括弧や項目名を確認してください。");
+    const location = line ? name + " の" + line + "行目" : name;
+    throw new Error(location + "を読み込めませんでした。引用符やカンマ、かっこ、項目名に間違いがないか確認してください。");
   }
 }
 const { WeddingConfig: config, WeddingQuestions: originals } = context.window;
@@ -38,7 +38,7 @@ const collecting = Boolean(endpoint);
 
 const mode = process.argv[2];
 if (process.argv.length > 3 || ![undefined, "--apps-script", "--pages"].includes(mode)) {
-  throw new Error("使い方　node tools/release.cjs [--apps-script | --pages]");
+  throw new Error("Usage: node tools/release.cjs [--apps-script | --pages]");
 }
 const rules = scoringRules();
 if (mode === "--apps-script") {
@@ -58,10 +58,10 @@ function scoringRules() {
   const { closesAt, maxRows } = context.window.WeddingSettings || {};
   if (closesAt !== undefined && (typeof closesAt !== "string" ||
       !/(Z|[+-]\d\d:\d\d)$/.test(closesAt) || !Number.isFinite(Date.parse(closesAt)))) {
-    throw new Error("closesAt にタイムゾーン付きの日時を指定してください。例 2030-01-01T15:00:00+09:00");
+    throw new Error("closesAt にはタイムゾーンを含めて日時を指定してください（例：2030-01-01T15:00:00+09:00）。");
   }
   if (maxRows !== undefined && (!Number.isInteger(maxRows) || maxRows < 1)) {
-    throw new Error("maxRows に正の整数を指定してください。");
+    throw new Error("maxRows には1以上の整数を指定してください。");
   }
   return {
     quizId,
@@ -74,7 +74,7 @@ function scoringRules() {
 function receiverSource(rules) {
   const source = read("apps-script.js").toString();
   const marker = "const EMBEDDED_RULES = null;";
-  if (source.split(marker).length !== 2) throw new Error("apps-script.js のひな形にある EMBEDDED_RULES の定義を確認してください。");
+  if (source.split(marker).length !== 2) throw new Error("Expected exactly one EMBEDDED_RULES placeholder in apps-script.js.");
   return "// 非公開・自動生成。正解は custom-content.js で編集してください。\n" +
     source.replace(marker, () => "const EMBEDDED_RULES = " + JSON.stringify(rules) + ";");
 }
@@ -83,7 +83,7 @@ function writeReceiver(rules) {
   const script = receiverSource(rules);
   const directory = path.join(root, "private");
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-  if (fs.realpathSync(directory) !== directory) throw new Error("主催者用の出力先 private/ を確認してください。");
+  if (fs.realpathSync(directory) !== directory) throw new Error("The private/ directory must not be a symlink.");
   const target = path.join(directory, "apps-script.js");
   const stage = fs.mkdtempSync(path.join(directory, ".stage-"));
   try {
@@ -93,8 +93,8 @@ function writeReceiver(rules) {
   } finally {
     fs.rmSync(stage, { recursive: true });
   }
-  console.log("主催者専用（公開禁止）", target);
-  console.log("スプレッドシートの Apps Script に全文を貼り付けて setup を実行してください。");
+  console.log("Private script (do not publish):", target);
+  console.log("Paste the entire file into the Apps Script editor for your spreadsheet. Run setup on the first deployment.");
 }
 
 function publish() {
@@ -102,15 +102,15 @@ function publish() {
   if (mode === "--pages") {
     const deployment = process.env.GAS_DEPLOYMENT_ID;
     if (!collecting || !deployment || endpoint !== "https://script.google.com/macros/s/" + deployment + "/exec") {
-      throw new Error("GAS_DEPLOYMENT_ID と集計先の /exec URL を確認してください。");
+      throw new Error("APPS_SCRIPT_ENDPOINT must match the /exec URL for GAS_DEPLOYMENT_ID.");
     }
   }
   if (collecting && (mode === "--pages" || fs.existsSync(path.join(root, receiver))) &&
       read(receiver).toString() !== receiverSource(rules)) {
-    throw new Error("集計用ファイルが古くなっています。node tools/release.cjs --apps-script で再生成し、再デプロイしてください。");
+    throw new Error("The scoring script is out of date. Run node tools/release.cjs --apps-script and redeploy it.");
   }
   const assets = new Map();
-  // 配信サービスが _headers に対応している場合に適用される。
+  // _headers に対応した配信サービスでのみ有効。
   assets.set("_headers", Buffer.from([
     "/*",
     "  Content-Security-Policy: frame-ancestors 'none'",
@@ -124,13 +124,14 @@ function publish() {
   for (const name of [
     "LICENSE", "styles.css", "invite.css", "js/app.js", "js/config.js", "js/quiz.js",
     "js/invite.js", "js/progress.js", "js/services.js",
+    "bouquet.svg", "fonts/great-vibes-latin.woff2", "fonts/OFL.txt",
   ]) assets.set(name, read(name));
 
   const hasQr = fs.existsSync(path.join(root, "img/qr.png"));
   if (hasQr) {
     const png = read("img/qr.png");
     if (!png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) {
-      throw new Error("img/qr.png にはPNG形式の参加用QRコードを置いてください。");
+      throw new Error("Expected a PNG file at img/qr.png.");
     }
     assets.set("img/qr.png", png);
   }
@@ -148,7 +149,7 @@ function publish() {
   for (const name of ["index.html", "quiz-invite.html"]) {
     let html = read(name).toString().replace(/<(script|link)\b[^>]*>/g, (tag) => {
       const src = tag.match(/(?:src|href)="([^"]+)"/)?.[1];
-      if (!hashes.has(src)) throw new Error("未登録のファイルを参照しています。参照元　" + name);
+      if (!hashes.has(src)) throw new Error("Unlisted asset referenced by " + name);
       return tag.replace(/\s*\/?>$/, ' integrity="' + hashes.get(src) + '">');
     });
     if (name === "index.html") {
@@ -164,7 +165,7 @@ function publish() {
   }
   const fingerprint = digest.digest("hex");
   fs.mkdirSync(output, { recursive: true });
-  if (fs.realpathSync(output) !== output) throw new Error("出力先の dist/ を確認してください。");
+  if (fs.realpathSync(output) !== output) throw new Error("The dist/ directory must not be a symlink.");
   const stage = fs.mkdtempSync(path.join(output, ".stage-"));
   try {
     for (const [name, bytes] of assets) {
@@ -179,25 +180,25 @@ function publish() {
       fs.renameSync(stage, destination);
     }
     if (mode === "--pages") console.log("dist/" + fingerprint);
-    else console.log("このフォルダーの中身だけを公開してください。", destination);
+    else console.log("Publish only the contents of this directory:", destination);
   } finally {
     if (fs.existsSync(stage)) fs.rmSync(stage, { recursive: true });
   }
 }
 
 function verify(directory, assets) {
-  if (fs.realpathSync(directory) !== directory) throw new Error("公開用フォルダーの場所を確認してください。");
+  if (fs.realpathSync(directory) !== directory) throw new Error("The site directory must not be a symlink.");
   const entries = fs.readdirSync(directory, { recursive: true });
   for (const name of entries) {
     const file = path.join(directory, name);
     const stat = fs.lstatSync(file);
     if (stat.isSymbolicLink() || (!stat.isDirectory() && !assets.has(name))) {
-      throw new Error("公開用フォルダーに想定外のファイルがあります。対象　" + name);
+      throw new Error("Unexpected file in the site directory: " + name);
     }
   }
   for (const [name, bytes] of assets) {
     if (!read(path.relative(root, path.join(directory, name))).equals(bytes)) {
-      throw new Error("公開用ファイルが生成内容と一致しません。対象　" + name);
+      throw new Error("File does not match the generated content: " + name);
     }
   }
 }

@@ -22,7 +22,7 @@ function setup() {
   }
   const sheet = book.getSheetByName(SHEET_NAME) || book.insertSheet(SHEET_NAME);
   if (!sheet.getLastRow()) {
-    sheet.appendRow(["完了時刻", "テーブル名", "開始時刻", "満点", "問題数", "得点", "正答率 (%)",
+    sheet.appendRow(["完了時刻", "名前", "開始時刻", "満点", "問題数", "得点", "正答率 (%)",
       "回答", "提出ID", "受信時刻", "イベントID"]);
     SpreadsheetApp.flush();
   }

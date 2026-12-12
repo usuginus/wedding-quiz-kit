@@ -24,9 +24,9 @@ for (const file of ["config", "quiz", "progress"]) {
   vm.runInContext(readFileSync(join(__dirname, "../js/" + file + ".js"), "utf8"), context);
 }
 const { WeddingConfig: config, WeddingQuiz: quiz, WeddingProgress: storage } = window;
-const start = () => quiz.start(config, "テーブル5", "demo");
+const start = () => quiz.start(config, "山田 太郎", "demo");
 
-test("画面と端末の保存データに採点情報を含めない", () => {
+test("keeps scoring data out of the UI and local storage", () => {
   const session = start();
   session.select(0);
   storage.save(session.progress);
@@ -34,7 +34,7 @@ test("画面と端末の保存データに採点情報を含めない", () => {
   assert.doesNotMatch(records.get(storage.key), /correctIndex/);
 });
 
-test("未回答のまま進めず、確認画面で修正後に一度だけ提出できる", () => {
+test("requires an answer, allows edits during review, and submits only once", () => {
   const session = start();
   session.select(2);
   session.next();
@@ -54,6 +54,7 @@ test("未回答のまま進めず、確認画面で修正後に一度だけ提�
   session.next();
   assert.ok(session.reviewing());
   const submitted = session.submit();
+  assert.equal(submitted.name, "山田 太郎");
   assert.equal(submitted.answers, "0,0");
   assert.equal(submitted.submissionId, "demo");
   assert.ok(!("score" in submitted));
@@ -63,7 +64,7 @@ test("未回答のまま進めず、確認画面で修正後に一度だけ提�
   assert.equal(session.submission().answers, "0,0");
 });
 
-test("確認中も提出後も再開でき、壊れた回答や期限切れの記録は使わない", () => {
+test("restores reviewed and submitted quizzes and ignores invalid or expired records", () => {
   const session = start();
   for (const choice of [1, 0]) {
     session.select(choice);

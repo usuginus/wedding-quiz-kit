@@ -10,7 +10,7 @@ const vm = require("node:vm");
 const root = join(__dirname, "..");
 const read = (name) => readFileSync(join(root, name), "utf8");
 
-test("ブラウザーは同梱ファイルを使い、表示する文章を文字列として扱う", () => {
+test("loads local assets and renders content as plain text", () => {
   for (const file of ["index.html", "quiz-invite.html"]) {
     const html = read(file);
     assert.match(html, /default-src 'none'/);
@@ -25,7 +25,8 @@ test("ブラウザーは同梱ファイルを使い、表示する文章を文�
     assert.doesNotMatch(read("js/" + file), /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(/);
   }
   for (const file of ["styles.css", "invite.css"]) {
-    assert.doesNotMatch(read(file), /@import|url\s*\(/i);
+    const css = read(file).replace('url("fonts/great-vibes-latin.woff2")', "");
+    assert.doesNotMatch(css, /@import|url\s*\(/i);
   }
 });
 
@@ -75,7 +76,7 @@ function receiver(script) {
   vm.runInNewContext(script || read("apps-script.js").replace("const EMBEDDED_RULES = null;", "const EMBEDDED_RULES = testRules;"), context);
   const post = (overrides = {}) => {
     const contents = JSON.stringify({
-      name: "Table", quizId: "demo", submissionId: "sample-id", questionCount: 2,
+      name: "Sample", quizId: "demo", submissionId: "sample-id", questionCount: 2,
       startedAt: "2026-01-01T00:00:00.000Z", completedAt: "2026-01-01T00:01:00.000Z",
       answers: "1,1", score: 2, percentage: 100, isPerfect: true, ...overrides,
     });
@@ -84,7 +85,7 @@ function receiver(script) {
   return { post, rows, lock, rules, sheet, context };
 }
 
-test("集計側で得点を再計算し、300行以上前の重複も検出する", () => {
+test("recalculates scores and detects duplicates more than 300 rows back", () => {
   const { post, rows } = receiver();
   assert.equal(post().status, "ok");
   assert.deepEqual(Array.from(rows[0].slice(3, 7)), ["ー", 2, 1, 50]);
@@ -94,7 +95,7 @@ test("集計側で得点を再計算し、300行以上前の重複も検出す�
   assert.equal(rows.length, 302);
 });
 
-test("回答や採点設定に誤りがある場合と締切後は記録しない", () => {
+test("rejects invalid answers, invalid scoring rules, and late submissions", () => {
   const { post, rows, rules, context } = receiver();
   for (const invalid of [
     { quizId: "other" }, { submissionId: "" }, { answers: "1,2" },
@@ -109,7 +110,7 @@ test("回答や採点設定に誤りがある場合と締切後は記録しな�
   assert.equal(rows.length, 0);
 });
 
-test("数式に見える名前を文字列で記録し、一時的な障害でもロックを解除する", () => {
+test("stores formula-like names as text and releases the lock after transient errors", () => {
   const { context, sheet, lock, post } = receiver();
   for (const value of ["=test", "+test", "-test", "@test", "＝test"]) {
     assert.equal(context.sheetText(value), "'" + value);
@@ -129,7 +130,7 @@ test("数式に見える名前を文字列で記録し、一時的な障害で�
 function publisher(t, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), "quiz-release-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ["LICENSE", "apps-script.js", "tools", "js", "styles.css", "index.html", "invite.css", "quiz-invite.html"]) {
+  for (const name of ["LICENSE", "apps-script.js", "tools", "js", "fonts", "bouquet.svg", "styles.css", "index.html", "invite.css", "quiz-invite.html"]) {
     cpSync(join(root, name), join(dir, name), { recursive: true });
   }
   const run = (...args) => execFileSync(process.execPath, ["tools/release.cjs", ...args],
@@ -137,7 +138,7 @@ function publisher(t, env = {}) {
   return { dir, run };
 }
 
-test("生成版は初期設定を繰り返しても見出しを複製せず、内蔵の正解表で採点する", (t) => {
+test("creates headers only once and scores with the embedded answer key", (t) => {
   const { dir, run } = publisher(t);
   const source = join(dir, "custom-content.js");
   const target = join(dir, "private", "apps-script.js");
@@ -174,7 +175,9 @@ test("生成版は初期設定を繰り返しても見出しを複製せず、�
   assert.deepEqual([...properties], [["SPREADSHEET_ID", "sample-sheet"]]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].length, 11);
+  assert.equal(rows[0][1], "名前");
   assert.deepEqual(post(), { status: "ok", submissionId: "sample-id" });
+  assert.equal(rows[1][1], "Sample");
   assert.equal(rows[1][3], "ー");
   assert.equal(rows[1][5], 1);
   assert.equal(post().status, "ok");
@@ -193,13 +196,13 @@ test("生成版は初期設定を繰り返しても見出しを複製せず、�
   assert.equal(readFileSync(join(dir, "apps-script.js"), "utf8"), read("apps-script.js"));
 });
 
-test("設定ファイルの構文エラーは行番号を添えて日本語で知らせる", (t) => {
+test("reports configuration syntax errors in Japanese with the line number", (t) => {
   const { dir, run } = publisher(t);
   writeFileSync(join(dir, "custom-content.js"), "window.WeddingSettings = {\n  quizId: ,\n};");
-  assert.throws(run, /custom-content\.js の 2 行目.*引用符/);
+  assert.throws(run, /custom-content\.js の2行目.*引用符/);
 });
 
-test("公開前に送信先と集計用ファイルを照合し、正解はどの配布物にも含めない", (t) => {
+test("checks the endpoint and scoring script and keeps answers out of public builds", (t) => {
   const { dir, run } = publisher(t, { GAS_DEPLOYMENT_ID: "TestOnly" });
   const configure = (url, answer) => writeFileSync(join(dir, "custom-content.js"), `
     window.WeddingSettings = { title: "クイズ", quizId: "demo", APPS_SCRIPT_ENDPOINT: "${url}" };
@@ -216,7 +219,7 @@ test("公開前に送信先と集計用ファイルを照合し、正解はど�
   assert.throws(() => run("--pages"), /GAS_DEPLOYMENT_ID/);
   const url = "https://script.google.com/macros/s/TestOnly/exec";
   configure(url, 0);
-  assert.throws(() => run("--pages"), /見つかりません/);
+  assert.throws(() => run("--pages"), /File not found: private\/apps-script\.js/);
   run("--apps-script");
   const site = run("--pages").trim();
   assert.match(site, /^dist\/[a-f0-9]{64}$/);
@@ -233,7 +236,7 @@ test("公開前に送信先と集計用ファイルを照合し、正解はど�
   }
 });
 
-test("案内用のPNGだけを任意で同梱し、別の写真は公開しない", (t) => {
+test("includes only the optional QR code and excludes other images", (t) => {
   const { dir, run } = publisher(t);
   writeFileSync(join(dir, "custom-content.js"), `
     window.WeddingSettings = { title: "クイズ", quizId: "demo" };
@@ -243,7 +246,7 @@ test("案内用のPNGだけを任意で同梱し、別の写真は公開しな�
   writeFileSync(join(dir, "img", "other.jpg"), "非公開");
   const qr = join(dir, "img", "qr.png");
   writeFileSync(qr, "画像ではないファイル");
-  assert.throws(run, /PNG形式/);
+  assert.throws(run, /Expected a PNG file/);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
   writeFileSync(qr, png);
   run();
@@ -253,7 +256,7 @@ test("案内用のPNGだけを任意で同梱し、別の写真は公開しな�
   assert.match(readFileSync(join(site, "custom-content.js"), "utf8"), /"hasQr":true/);
 });
 
-test("配布物から正解と写真を除外し、ファイルの改変を検知する", (t) => {
+test("excludes answers and photos and detects tampered files", (t) => {
   const { dir, run } = publisher(t);
   writeFileSync(join(dir, "custom-content.js"), `
     window.WeddingSettings = { title: "クイズ", quizId: "demo",
@@ -264,7 +267,7 @@ test("配布物から正解と写真を除外し、ファイルの改変を検�
   run("--apps-script");
   const source = join(dir, "custom-content.js");
   writeFileSync(source, readFileSync(source, "utf8").replace("correctIndex: 0", "correctIndex: 1"));
-  assert.throws(run, /再デプロイ/);
+  assert.throws(run, /scoring script is out of date/);
   run("--apps-script");
   assert.equal(run(), run());
   const output = join(dir, "dist", readdirSync(join(dir, "dist"))[0]);
@@ -272,8 +275,12 @@ test("配布物から正解と写真を除外し、ファイルの改変を検�
   assert.doesNotMatch(content, /correctIndex|private|detail/);
   assert.doesNotMatch(readdirSync(output).join(" "), /apps-script|img|tests|tools|private/);
   const html = readFileSync(join(output, "index.html"), "utf8");
+  assert.match(html, /font-src 'self'; img-src 'self';/);
+  for (const file of ["bouquet.svg", "fonts/OFL.txt", "fonts/great-vibes-latin.woff2"]) {
+    assert.deepEqual(readFileSync(join(output, file)), readFileSync(join(root, file)));
+  }
   const digest = createHash("sha384").update(content).digest("base64");
   assert.ok(html.includes('integrity="sha384-' + digest + '"'));
   writeFileSync(join(output, "custom-content.js"), "changed");
-  assert.throws(run, /生成内容と一致しません/);
+  assert.throws(run, /does not match the generated content/);
 });

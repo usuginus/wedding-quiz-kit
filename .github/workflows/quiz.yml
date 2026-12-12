@@ -1,4 +1,4 @@
-name: クイズの検証と公開
+name: Test / Build / Deploy
 
 "on":
   pull_request:
@@ -9,14 +9,14 @@ name: クイズの検証と公開
 permissions:
   contents: read
 
-# 集計先の更新からサイトの公開までを中断せずに実行する。
+# 採点用スクリプトとサイトの内容が食い違わないよう、公開処理は途中で打ち切らない。
 concurrency:
   group: quiz-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   verify:
-    name: テストと配布物の確認
+    name: Test and build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -24,11 +24,11 @@ jobs:
       artifact: ${{ steps.pages.outputs.artifact }}
       deployment: ${{ steps.pages.outputs.deployment }}
     steps:
-      - name: ソースを取得
+      - name: Checkout the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: テストを実行し、集計用と公開用のファイルを検証
+      - name: Run tests and verify both builds
         shell: bash
         run: |
           node --test
@@ -36,7 +36,7 @@ jobs:
           node --check private/apps-script.js
           node tools/release.cjs
           node tools/release.cjs
-      - name: 本番の集計先と公開ファイルを確認
+      - name: Verify the deployment ID and site files
         id: pages
         if: >-
           github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
@@ -51,7 +51,7 @@ jobs:
           echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "publish=true" >> "$GITHUB_OUTPUT"
-      - name: 検証済みのゲスト用サイトだけをアップロード
+      - name: Upload the verified Pages artifact
         if: steps.pages.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
@@ -60,28 +60,28 @@ jobs:
           retention-days: 1
 
   receiver:
-    name: 集計用スクリプトの更新
+    name: Deploy Apps Script
     needs: verify
     if: needs.verify.outputs.publish == 'true'
     environment: quiz-gas
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: ソースを取得
+      - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: 公開対象が最新の変更か確認
+      - name: Verify the latest commit on main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
-            echo "::error::main の最新の変更を確認できません。最新の main で再実行してください。"
+            echo "::error::Could not confirm this is the latest commit on main. Start a new workflow run from main."
             exit 1
           fi
-      - name: Google の認証情報を使わずに集計用スクリプトを生成
+      - name: Build the scoring script without Google credentials
         run: node tools/release.cjs --apps-script
-      - name: 既存のウェブアプリを更新
+      - name: Update the existing web app
         env:
           GAS_DEPLOYMENT_ID: ${{ needs.verify.outputs.deployment }}
           GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
@@ -91,7 +91,7 @@ jobs:
         run: node tools/deploy-gas.cjs
 
   pages:
-    name: ゲスト用サイトの公開
+    name: Deploy to GitHub Pages
     needs: [verify, receiver]
     if: needs.verify.outputs.publish == 'true'
     permissions:
@@ -104,16 +104,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: 再実行時に古いサイトの公開を防止
+      - name: Check for newer commits on main before redeploying
         if: github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
-            echo "::error::main の最新の変更を確認できません。最新の main で再実行してください。"
+            echo "::error::Could not confirm this is the latest commit on main. Start a new workflow run from main."
             exit 1
           fi
-      - name: GitHub Pages に公開
+      - name: Publish the site
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:

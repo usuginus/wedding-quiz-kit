@@ -1,6 +1,6 @@
 # GitHub Actions での公開とトラブルシューティング
 
-[初回の公開手順](../README.md#クイズページを公開する)を済ませたら、**Actions → Test / Build / Deploy** で実行結果を確認できます。PR ではテストとビルドを行い、`main` に merge するともう一度検査してから公開します。
+[初回の公開手順](../README.md#クイズページを公開する)を済ませたら、**Actions → Test / Build / Deploy** で実行結果を確認できます。PR ではテストとビルドを行います。Pages を有効にしている場合、同じ Repository 内の PR では公開元と回答の送信先も確認します。GAS の更新とクイズページの公開は `main` でのみ実行します。
 
 ## 公開方法を確認する
 
@@ -34,7 +34,7 @@ PR を merge して **Deploy to GitHub Pages** が成功すると、**Share the 
 | 状況 | 確認すること |
 | --- | --- |
 | テストに成功しても公開されない | Repository が **Private** で、対象の branch が `main` か確認します。**Settings → Pages → Source** で **GitHub Actions** を選び、`main` で **Run workflow** を実行します。 |
-| **Check GitHub Pages source** で止まる | Pages の設定を取得できない場合は、GAS もクイズページも更新しません。`pages: read` 権限と GitHub の稼働状況を確認し、再実行してください。 |
+| **Check GitHub Pages source** で止まる | Pages の設定を取得できない場合は、GAS もクイズページも更新しません。Pages の設定と `pages: read` 権限を確認し、再実行してください。 |
 | 送信先の照合に失敗する | `APPS_SCRIPT_ENDPOINT` の末尾が `/exec` か、URL に含まれる ID と `GAS_DEPLOYMENT_ID` が一致するかを確認します。 |
 | QR コードの検査で止まる | `img/qr.png` に位置情報やコメントなどのメタデータが含まれていたら、取り除いて PNG を書き出し直します。 |
 | GAS の更新に失敗する | Pages の公開も中止されます。認証情報の有効期限と、Apps Script に未公開の変更や余分なファイルがないかを確認します。 |

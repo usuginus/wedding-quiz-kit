@@ -4,7 +4,6 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { checkWorkflow, checkPath, checkSource } = require("../tools/check-policy.cjs");
 const { checkContent, checkAsset } = require("../tools/check-site.cjs");
-
 const { pagesEnabled } = require("../tools/check-pages.cjs");
 
 const workflow = readFileSync(join(__dirname, "../.github/workflows/quiz.yml"), "utf8");
@@ -24,6 +23,9 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
     ["needs.receiver.result == 'success'", "true"],
     ["needs.pages.result == 'success'", "true"],
     ["pages: read", "pages: write"],
+    ["github.event.pull_request.head.repo.id == github.event.repository.id", "true"],
+    ["github.event_name != 'pull_request' && github.ref == 'refs/heads/main'", "true"],
+    ["steps.upload.outcome == 'success'", "true"],
     ["steps.source.outputs.enabled == 'true'", "true"],
     ["steps.build.outputs.target == 'static'", "true"],
     ["vars.GAS_DEPLOYMENT_ID", "'unverified'"],
@@ -48,6 +50,7 @@ test("publishes only when the Pages source is GitHub Actions", async () => {
   assert.equal(await check(200, "workflow"), true);
   assert.equal(await check(200, "legacy"), false);
   assert.equal(await check(404), false);
+  await assert.rejects(pagesEnabled({ ...env, HAS_PAGES: "true" }, async () => ({ status: 404 })), /HTTP 404/);
   for (const status of [401, 403, 429, 500]) await assert.rejects(check(status, "workflow"), /HTTP/);
   for (const source of [undefined, "other"]) await assert.rejects(check(200, source), /Unknown/);
   await assert.rejects(pagesEnabled({}, () => assert.fail()), /credentials/);

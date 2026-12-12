@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      target: ${{ steps.pages.outputs.target }}
+      target: ${{ steps.upload.outcome == 'success' && steps.pages.outputs.target || '' }}
       artifact: ${{ steps.pages.outputs.artifact }}
       deployment: ${{ steps.pages.outputs.deployment }}
     steps:
@@ -55,16 +55,19 @@ jobs:
           node tools/release.cjs
           node tools/check-site.cjs "$VERIFIED_SITE" "$mode"
           echo "path=$VERIFIED_SITE" >> "$GITHUB_OUTPUT"
-      # Pages の公開元を確認してから、必要な場合だけ GAS を更新する。
+      # 同じリポジトリの PR では公開元と送信先の設定を merge 前にも確認する。
       - name: Check GitHub Pages source
         id: source
         if: >-
-          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-          (github.event.repository.private || steps.static_site.outputs.path != '')
+          (github.event.repository.private || steps.static_site.outputs.path != '') &&
+          (github.ref == 'refs/heads/main' ||
+           (github.event_name == 'pull_request' && github.event.repository.has_pages &&
+            github.event.pull_request.head.repo.id == github.event.repository.id))
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          HAS_PAGES: ${{ github.event.repository.has_pages }}
         run: node tools/check-pages.cjs >> "$GITHUB_OUTPUT"
-      - name: Prepare the verified Pages site
+      - name: Verify the Pages deployment target
         id: pages
         if: steps.source.outputs.enabled == 'true'
         env:
@@ -85,12 +88,16 @@ jobs:
             echo "::error::Unexpected deployment target."
             exit 1
           fi
-          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           [[ "$site" =~ ^dist/[a-f0-9]{64}$ && "$site" == "$VERIFIED_SITE" ]]
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           echo "path=$site" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      # main でアップロードに成功した場合だけ後続のジョブに公開先を渡す。
       - name: Upload the verified Pages artifact
-        if: steps.pages.outputs.target != ''
+        id: upload
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          steps.pages.outputs.target != ''
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.pages.outputs.path }}

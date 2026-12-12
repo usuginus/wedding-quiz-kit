@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { checkWorkflow, checkPath, checkSource } = require("../tools/check-policy.cjs");
 const { checkContent, checkAsset } = require("../tools/check-site.cjs");
-const { pagesEnabled } = require("../tools/check-pages.cjs");
+const { getPagesUrl } = require("../tools/check-pages.cjs");
 
 const workflow = readFileSync(join(__dirname, "../.github/workflows/quiz.yml"), "utf8");
 
@@ -41,20 +41,20 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
 
 test("publishes only when the Pages source is GitHub Actions", async () => {
   const env = { GITHUB_REPOSITORY: "example/quiz", GITHUB_TOKEN: "sample" };
-  const check = (status, source) => pagesEnabled(env, async (url, options) => {
+  const check = (status, source) => getPagesUrl(env, async (url, options) => {
     assert.equal(url, "https://api.github.com/repos/example/quiz/pages");
     assert.equal(options.headers.Authorization, "Bearer sample");
     assert.equal(options.redirect, "error");
-    return { status, json: async () => ({ build_type: source }) };
+    return { status, json: async () => ({ build_type: source, html_url: "https://example.org/quiz" }) };
   });
-  assert.equal(await check(200, "workflow"), true);
-  assert.equal(await check(200, "legacy"), false);
-  assert.equal(await check(404), false);
-  await assert.rejects(pagesEnabled({ ...env, HAS_PAGES: "true" }, async () => ({ status: 404 })), /HTTP 404/);
+  assert.equal(await check(200, "workflow"), "https://example.org/quiz/");
+  assert.equal(await check(200, "legacy"), "");
+  assert.equal(await check(404), "");
+  await assert.rejects(getPagesUrl({ ...env, HAS_PAGES: "true" }, async () => ({ status: 404 })), /HTTP 404/);
   for (const status of [401, 403, 429, 500]) await assert.rejects(check(status, "workflow"), /HTTP/);
   for (const source of [undefined, "other"]) await assert.rejects(check(200, source), /Unknown/);
-  await assert.rejects(pagesEnabled({}, () => assert.fail()), /credentials/);
-  await assert.rejects(pagesEnabled(env, async () => { throw new Error("offline"); }), /offline/);
+  await assert.rejects(getPagesUrl({}, () => assert.fail()), /credentials/);
+  await assert.rejects(getPagesUrl(env, async () => { throw new Error("offline"); }), /offline/);
 });
 
 test("blocks package manifests, additional workflows, private files and external modules", () => {
@@ -93,10 +93,22 @@ test("rejects image metadata, external resources and unexpected network referenc
     const chunk = Buffer.alloc(12);
     chunk.write(type, 4);
     const changed = Buffer.concat([png.subarray(0, -12), chunk, png.subarray(-12)]);
-    assert.throws(() => checkAsset("img/qr.png", changed), /metadata/);
+    for (const name of ["img/qr.png", "apple-touch-icon.png", "og-image.png"]) {
+      assert.throws(() => checkAsset(name, changed), /metadata/);
+    }
   }
   assert.throws(() => checkAsset("img/qr.png", Buffer.concat([png, Buffer.of(0)])), /after PNG/);
   assert.throws(() => checkAsset("bouquet.svg", Buffer.from("<svg><metadata/></svg>")), /metadata/);
   assert.throws(() => checkAsset("styles.css", Buffer.from("@import 'external.css'")), /CSS/);
   assert.throws(() => checkAsset("js/foo.js", Buffer.from("fetch('https://example.org')")), /network/);
+});
+
+test("requires a safe public base URL for Pages metadata", () => {
+  const { siteUrl } = require("../tools/sharing.cjs");
+  assert.equal(siteUrl("https://quiz.example.org/"), "https://quiz.example.org/");
+  for (const value of [undefined, "", "//example.org", "https://user@example.org/",
+    "https://example.org/?private=1", "https://example.org/#fragment", 'https://example.org/"',
+    "https://example.org/\nother=value"]) {
+    assert.throws(() => siteUrl(value));
+  }
 });

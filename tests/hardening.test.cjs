@@ -130,7 +130,8 @@ test("stores formula-like names as text and releases the lock after transient er
 function publisher(t, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), "quiz-release-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ["LICENSE", "apps-script.js", "tools", "js", "fonts", "bouquet.svg", "styles.css", "index.html", "invite.css", "quiz-invite.html"]) {
+  for (const name of ["LICENSE", "apps-script.js", "tools", "js", "fonts", "bouquet.svg", "styles.css",
+    "index.html", "invite.css", "quiz-invite.html", "favicon.svg", "apple-touch-icon.png", "og-image.png"]) {
     cpSync(join(root, name), join(dir, name), { recursive: true });
   }
   const run = (...args) => execFileSync(process.execPath, ["tools/release.cjs", ...args],
@@ -395,4 +396,53 @@ test("only accepts a demo with no endpoint, QR code or outbound connections", (t
   const withQr = readdirSync(join(dir, "dist")).find(hash => "dist/" + hash !== site);
   assert.throws(() => check("dist/" + withQr), /public demo/);
   check("dist/" + withQr, "--pages-only");
+});
+
+test("builds escaped link previews and local icons for both pages under a project URL", (t) => {
+  const base = "https://sample.github.io/my-quiz";
+  const { dir, run } = publisher(t, { QUIZ_SITE_URL: base });
+  const title = 'ふたりの "Quiz" & </title> $&';
+  const escaped = 'ふたりの &quot;Quiz&quot; &amp; &lt;/title&gt; $&amp;';
+  const settings = { title, quizId: "sample", lead: "Only shown in the quiz" };
+  writeFileSync(join(dir, "custom-content.js"),
+    "window.WeddingSettings = " + JSON.stringify(settings) + ";\n" +
+    'window.WeddingQuestions = [{ text: "Question", choices: ["A", "B"], correctIndex: 0 }];');
+  run();
+  const site = join(dir, "dist", readdirSync(join(dir, "dist"))[0]);
+  for (const [name, suffix, path] of [["index.html", "", ""], ["quiz-invite.html", "へのご案内", "quiz-invite.html"]]) {
+    const html = readFileSync(join(site, name), "utf8");
+    assert.ok(html.includes("<title>" + escaped + suffix + "</title>"));
+    assert.ok(html.includes('property="og:title" content="' + escaped + suffix + '"'));
+    assert.ok(html.includes('property="og:url" content="' + base + "/" + path + '"'));
+    assert.ok(html.includes('property="og:image" content="' + base + '/og-image.png"'));
+    assert.match(html, /name="twitter:card" content="summary_large_image"/);
+    assert.match(html, /rel="icon" [^>]*href="favicon.svg"/);
+    assert.match(html, /rel="apple-touch-icon" [^>]*href="apple-touch-icon.png"/);
+    assert.match(html, /name="theme-color" content="#823c4d"/);
+    assert.doesNotMatch(html, /Only shown in the quiz|correctIndex/);
+  }
+  for (const [name, width, height] of [["og-image.png", 1200, 630], ["apple-touch-icon.png", 180, 180]]) {
+    const data = readFileSync(join(site, name));
+    assert.equal(data.readUInt32BE(16), width);
+    assert.equal(data.readUInt32BE(20), height);
+  }
+});
+
+test("keeps manual builds portable when the public URL is unknown", (t) => {
+  const { dir, run } = publisher(t, { QUIZ_SITE_URL: "" });
+  writeFileSync(join(dir, "custom-content.js"), templateQuiz);
+  run();
+  const site = join(dir, "dist", readdirSync(join(dir, "dist"))[0]);
+  const html = readFileSync(join(site, "index.html"), "utf8");
+  assert.match(html, /property="og:title" content="Q"/);
+  assert.doesNotMatch(html, /og:url|og:image|twitter:card/);
+});
+
+test("does not exempt other resources from SRI via icon links", (t) => {
+  const { dir, run } = publisher(t);
+  writeFileSync(join(dir, "custom-content.js"), templateQuiz);
+  for (const target of ['href="styles.css"', 'href="https://example.org/icon.svg"']) {
+    writeFileSync(join(dir, "index.html"), read("index.html").replace('href="favicon.svg"', target));
+    assert.throws(run, /Invalid SRI|External or inline resource/);
+  }
 });

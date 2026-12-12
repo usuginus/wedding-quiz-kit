@@ -22,13 +22,23 @@ node tools/release.cjs
 
 公開先に JavaScript や CSS を自動で書き換える機能がある場合は、無効にしてください。生成後にファイルの内容が変わると、ブラウザの整合性チェックに通らず、クイズが表示されないことがあります。
 
+### リンクのプレビューに招待状の画像を表示する（任意）
+
+手動で公開する場合は、ビルド時に `QUIZ_SITE_URL` で公開先の URL を指定します。例の URL を、クイズのトップページを置くフォルダの URL に置き換えてください。
+
+```sh
+QUIZ_SITE_URL=https://example.com/quiz/ node tools/release.cjs
+```
+
+URL を省略してもタイトルとアイコンは反映されます。GitHub Actions で公開する場合は GitHub Pages の URL を自動で取得します。
+
 ## 公開後にクイズを変更する
 
 集計しない場合は、公開用ファイルを生成し直してサイトを更新するだけです。Google Sheets と連携している場合は、次の順で更新します。
 
 1. `node tools/release.cjs --apps-script` を再実行し、生成した `private/apps-script.js` の内容で Apps Script のコードを更新します。
 2. **デプロイ → デプロイの管理** から既存のウェブアプリを編集し、新しいバージョンを選んでデプロイします。[既存のデプロイを更新する](https://developers.google.com/apps-script/concepts/deployments?hl=ja)と、送信先の URL をそのまま使えます。
-3. `node tools/release.cjs` を再実行し、表示されたフォルダの中身でサイトを更新します。
+3. 公開用ファイルを生成し直し、表示されたフォルダの中身でサイトを更新します。前回 `QUIZ_SITE_URL` を指定した場合は、今回も同じ URL を指定してください。
 
 正解やクイズの順番、受付条件を変更するときは、回答の受付を始める前に更新を済ませてください。
 

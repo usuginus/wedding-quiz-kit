@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { createHash } = require("node:crypto");
 const { checkHtml } = require("./check-site.cjs");
+const { renderMetadata } = require("./sharing.cjs");
 
 const root = path.resolve(__dirname, "..");
 const output = path.join(root, "dist");
@@ -120,6 +121,9 @@ function renderPage(name, resources, assets) {
     const preview = "connect-src https://script.google.com/macros/s/ https://script.googleusercontent.com;";
     html = html.replace(preview, "connect-src " + target + ";");
   }
+  const marker = name === "index.html" ? "<title>Wedding Table Quiz</title>" : "<title>Wedding Table Quizへのご案内</title>";
+  if (html.split(marker).length !== 2) throw new Error("Expected one title in " + name);
+  html = html.replace(marker, () => renderMetadata(name, title, process.env.QUIZ_SITE_URL));
   // 手動で公開する場合も、目印のない参照やハッシュの不一致を見逃さない。
   checkHtml(name, html, assets, endpoint);
   return Buffer.from(html);
@@ -151,6 +155,7 @@ function publish() {
   ].join("\n")));
   for (const name of [
     "LICENSE", "bouquet.svg", "fonts/great-vibes-latin.woff2", "fonts/OFL.txt",
+    "favicon.svg", "apple-touch-icon.png", "og-image.png",
   ]) assets.set(name, read(name));
 
   const hasQr = fs.existsSync(path.join(root, "img/qr.png"));

@@ -67,15 +67,13 @@
 
 ## クイズページを公開する
 
-自動公開を有効にすると、Pull Request（PR）を `main` に merge するたびに、GitHub Actions がテストとビルドを実行し、クイズページを GitHub Pages に公開します。手元で Node.js を実行する必要はありません。
+Pull Request（PR）を `main` に merge すると、GitHub Actions がテストとビルドを実行します。どちらも成功すると、クイズページが GitHub Pages に公開されます。
 
-### GitHub Pages の自動公開を有効にする（初回のみ）
+### GitHub Pages を有効にする（初回のみ）
 
-準備中のクイズを誤って公開しないよう、`QUIZ_DEPLOY` が未設定の間はテストとビルドだけを実行します。集計なしで公開する場合は `pages` を指定します。
+作成した Repository の **Settings → Pages → Source** で **GitHub Actions** を選びます。
 
-1. 作成した Repository の **Settings → Pages → Source** で **GitHub Actions** を選びます。
-2. **Settings → Secrets and variables → Actions → Variables** を開きます。
-3. **New repository variable** を押し、**Name** に `QUIZ_DEPLOY`、**Value** に `pages` を入力して保存します。
+集計しない場合は、これで設定は完了です。GitHub の Variables や Secrets の登録も、手元でのビルドも不要です。
 
 非公開の Repository で GitHub Pages を利用するには、[対応するプラン](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)が必要です。利用できない場合は、Repository を非公開にしたまま[手動で公開](./docs/manual.md)できます。
 

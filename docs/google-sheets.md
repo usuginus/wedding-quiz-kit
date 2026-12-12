@@ -44,7 +44,7 @@ APPS_SCRIPT_ENDPOINT: "https://script.google.com/macros/s/EXAMPLE/exec",
 
 手動で公開する場合は、ここで[手動公開の手順](./manual.md#公開用ファイルを生成する)に戻ります。
 
-GitHub Actions を使う場合は、**手順3〜5を済ませてから PR を作成してください。** `QUIZ_DEPLOY` が `pages` のままでは送信先の検査に通りません。
+GitHub Actions は `APPS_SCRIPT_ENDPOINT` に URL があると、クイズページの公開前に GAS を更新します。PR を merge する前に、手順3〜5で更新に必要な設定を済ませてください。
 
 ## 3. GAS の更新に使う環境を用意する
 
@@ -81,14 +81,12 @@ GitHub Actions を使う場合は、**手順3〜5を済ませてから PR を作
 | `GOOGLE_CLIENT_SECRET` | 同じクライアントのシークレット |
 | `GOOGLE_REFRESH_TOKEN` | OAuth Playground で取得した更新トークン |
 
-### Repository variables（デプロイ先と自動公開の設定）
+### Repository variables（送信先の照合）
 
-**Settings → Secrets and variables → Actions → Variables** の **Repository variables** に次の2つを登録します。
+1. **Settings → Secrets and variables → Actions → Variables** で **New repository variable** を押します。
+2. **Name** に `GAS_DEPLOYMENT_ID`、**Value** に手順2で取得したウェブアプリの URL の `/s/` と `/exec` の間の文字列を入力して保存します。
 
-| 名前 | 値 |
-| --- | --- |
-| `GAS_DEPLOYMENT_ID` | ウェブアプリの URL の `/s/` と `/exec` の間にあるデプロイ ID。`GAS_SCRIPT_ID` とは別の値です。 |
-| `QUIZ_DEPLOY` | 集計を有効にするため、`pages` から `true` に変更します。 |
+このデプロイ ID は `GAS_SCRIPT_ID` とは別の値です。誤送信を防ぐため、`APPS_SCRIPT_ENDPOINT` に含まれる ID と一致しない場合は公開を中止します。
 
 ## 6. 変更を公開し、採点を確認する
 
@@ -104,7 +102,7 @@ GitHub Actions を使う場合は、**手順3〜5を済ませてから PR を作
 
 | 画面の表示 | 確認すること |
 | --- | --- |
-| 回答が完了しました | 集計なしの状態です。`APPS_SCRIPT_ENDPOINT` と `QUIZ_DEPLOY` の設定を確認し、クイズページを再公開してください。 |
+| 回答が完了しました | 集計なしの状態です。`APPS_SCRIPT_ENDPOINT` にウェブアプリの URL が設定されているか確認し、クイズページを再公開してください。 |
 | 回答が届いたか確認できませんでした | 通信が復旧するか、同じブラウザでページを開き直すと、保存済みの回答を自動で再送します。 |
 | 回答を送信できませんでした | ページを閉じずに、通信環境を確認して「もう一度送信」を押してください。 |
 | 回答を受け付けられませんでした | 締め切りを過ぎていないか、受付件数が上限に達していないか確認します。公開中のクイズと採点ルールも照合してください。 |

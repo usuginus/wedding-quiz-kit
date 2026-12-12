@@ -4,15 +4,18 @@
 
 ## 公開方法を確認する
 
-**Settings → Secrets and variables → Actions → Variables** の `QUIZ_DEPLOY` で、非公開の Repository の動作を切り替えます。
+非公開の Repository では、**Settings → Pages → Source** と `custom-content.js` の `APPS_SCRIPT_ENDPOINT` に応じて、`main` の更新時に実行する処理が決まります。
 
-| 値 | `main` の更新時に実行する処理 | `APPS_SCRIPT_ENDPOINT` |
+| Pages の公開元 | `APPS_SCRIPT_ENDPOINT` | テストとビルドの成功後 |
 | --- | --- | --- |
-| 未設定 | テストとビルドのみ | 設定不要 |
-| `pages` | GitHub Pages に公開 | 空欄（`""`） |
-| `true` | GAS の更新に成功したら GitHub Pages に公開 | [Google Sheets との連携](./google-sheets.md)で取得した `/exec` の URL |
+| 未設定 | 任意 | そのまま終了 |
+| **GitHub Actions** | 空欄（`""`） | クイズページを公開 |
+| **GitHub Actions** | [Google Sheets との連携](./google-sheets.md)で取得した `/exec` の URL | GAS の更新に成功してからクイズページを公開 |
 
-`pages` のときに送信先を設定すると、誤送信を防ぐために検査で停止します。集計を始める場合は、先に Google Sheets との連携設定を済ませてください。自動公開を無効にしても、すでに公開したサイトは残ります。
+> [!IMPORTANT]
+> **Deploy from a branch** は選ばないでください。このワークフローとは別に、正解を含むファイルがそのまま公開されるおそれがあります。
+
+送信先を設定した場合は、URL に含まれるデプロイ ID と `GAS_DEPLOYMENT_ID` を照合します。ID が一致しない場合や Google の認証情報が不足している場合は、公開を中止します。
 
 テンプレートから作成した公開 Repository ではデプロイしません。[公式 Repository](https://github.com/usuginus/wedding-quiz-kit) だけは集計先も QR コードもないデモを公開します。
 
@@ -30,7 +33,8 @@ PR を merge して **Deploy to GitHub Pages** が成功すると、**Share the 
 
 | 状況 | 確認すること |
 | --- | --- |
-| テストに成功しても公開されない | Repository が **Private** か、対象の branch が `main` か、`QUIZ_DEPLOY` が `pages` または `true` かを確認します。 |
+| テストに成功しても公開されない | Repository が **Private** で、対象の branch が `main` か確認します。**Settings → Pages → Source** で **GitHub Actions** を選び、`main` で **Run workflow** を実行します。 |
+| **Check GitHub Pages source** で止まる | Pages の設定を取得できない場合は、GAS もクイズページも更新しません。`pages: read` 権限と GitHub の稼働状況を確認し、再実行してください。 |
 | 送信先の照合に失敗する | `APPS_SCRIPT_ENDPOINT` の末尾が `/exec` か、URL に含まれる ID と `GAS_DEPLOYMENT_ID` が一致するかを確認します。 |
 | QR コードの検査で止まる | `img/qr.png` に位置情報やコメントなどのメタデータが含まれていたら、取り除いて PNG を書き出し直します。 |
 | GAS の更新に失敗する | Pages の公開も中止されます。認証情報の有効期限と、Apps Script に未公開の変更や余分なファイルがないかを確認します。 |

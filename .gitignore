@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+dist/
+/private/
+*.log
+
+# ローカルの認証情報
+.env
+.env.*
+*.pem
+client_secret*.json
+credentials.json

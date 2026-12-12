@@ -1,0 +1,37 @@
+name: 不具合の報告
+description: 期待どおりに動かなかったときにお使いください。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ここに書いた内容は公開されます。参加者の情報、本番の問題や正解、集計先の URL、認証情報は載せないでください。
+        脆弱性は [非公開の窓口](https://github.com/usuginus/wedding-quiz-kit/security/advisories/new) にご報告ください。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: サンプルの問題を使って、どの画面で何をしたかを順に教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作
+      description: どのように動くと考えていましたか？
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: 実際の動作
+      description: 表示されたメッセージや発生頻度が分かれば、あわせて教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 利用環境
+      description: 端末、OS、ブラウザ、Node.js のバージョンや利用したコミットなど、分かる範囲で構いません。
+    validations:
+      required: false

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性を非公開で報告する
+    url: https://github.com/usuginus/wedding-quiz-kit/security/advisories/new
+    about: 正解の漏えいや不正な書き込みなど、安全性に関わる問題はこちらからお知らせください。

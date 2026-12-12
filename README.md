@@ -136,12 +136,16 @@ https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/
 
 ## 開発に参加する方へ
 
-コミットメッセージとプルリクエストのタイトルは、英語で Conventional Commits の形式にそろえてください（例：`fix: prevent duplicate submissions`）。プルリクエストの本文には、変更の目的と確認したことを日本語で書いてください。
+不具合の報告や改善の提案、ドキュメントの修正も歓迎します。
 
-`node --test` でテストを実行し、`node tools/release.cjs` で公開用ファイルを確認できます。参加者の個人情報や認証情報、生成した `private/` と `dist/` はコミットしないでください。
+- [不具合を報告する・機能を提案する・使い方を質問する](https://github.com/usuginus/wedding-quiz-kit/issues/new/choose)
+- [開発の手順とプルリクエストの送り方](./CONTRIBUTING.md)
+- [行動規範](./CODE_OF_CONDUCT.md)
+
+脆弱性を見つけた場合は、[セキュリティポリシー](./SECURITY.md)に沿って非公開でお知らせください。
 
 ## ライセンス
 
-[MIT](./LICENSE) © 2024
+コードは [MIT ライセンス](./LICENSE) で公開しています。
 
-見出しには Google Fonts の [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) を使っています。欧文フォントを[ライセンス](./fonts/OFL.txt)と一緒に同梱しているため、ページを開いても Google Fonts への通信は発生しません。
+見出しには Google Fonts の [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) を使っています。欧文フォントは [SIL Open Font License 1.1](./fonts/OFL.txt) に基づいて同梱しています。ページを開いても Google Fonts への通信は発生しません。

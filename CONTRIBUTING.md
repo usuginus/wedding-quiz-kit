@@ -17,7 +17,7 @@
 2. 最新の `main` から作業ブランチを作成します。
 3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄のまま、`index.html` をブラウザで開きます。回答は外部に送信されません。
 
-テストとビルドには Git と Node.js 22 以降を使います。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
+テストとビルドには Git と [`.node-version`](./.node-version) で指定した Node.js 26.15.0（LTS）を使います。npm、Google アカウント、デプロイ用の認証情報は不要です。リポジトリのルートで次のコマンドを実行してください。
 
 ```sh
 node tools/check-policy.cjs
@@ -35,6 +35,12 @@ node tools/release.cjs
 - `check-policy.cjs` は、Git の管理対象と追跡前のファイル（無視したものを除く）を調べます。パッケージの追加や外部モジュールの読み込み、未確認のワークフローを見つけると停止します。
 - `check-site.cjs` は、別々の一時ディレクトリでサイトと採点スクリプトを生成し、それぞれの内容が一致するか確認します。公開ファイルの一覧、問題の項目、読み込み先、改ざんの有無も調べます。手元の `dist/` と `private/` は書き換えません。
 - 本家では CodeQL で JavaScript と GitHub Actions を解析します。テンプレートから作ったリポジトリで CodeQL を有効にする必要はありません。
+
+### Node.js を更新するとき
+
+[Node.js の公式リリース](https://nodejs.org/en/blog/release)で LTS のバージョンを確認し、`.node-version` とこのガイド、README を更新します。`.github/workflows/quiz.yml` の `sha256` には、そのリリースの `node-v<バージョン>-linux-x64.tar.xz` に対応する SHA-256 を指定してください。テストと GAS のデプロイで同じバイナリを使います。
+
+手元でも同じバージョンに切り替えてから、次の手順でワークフローの変更を確認してください。
 
 ### ワークフローを変更するとき
 

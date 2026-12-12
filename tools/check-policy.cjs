@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const workflow = ".github/workflows/quiz.yml";
-const approved = "a132cecc0bacae3166ff6d1e2b403c69ca9b6a8410e0070a85d49c9a4f498094";
+const approved = "664342f97ceb91045596e4f51613f2d01d5746cb0a27d73f37bc3beedda1b1e2";
 
 function files() {
   return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -58,6 +58,10 @@ function checkSource(name, source) {
 }
 
 if (require.main === module) {
+  const version = fs.readFileSync(path.join(root, ".node-version"), "utf8").trim();
+  if (!process.release.lts || process.versions.node !== version) {
+    throw new Error("Expected Node.js " + version + " LTS, running " + process.version);
+  }
   checkWorkflow(fs.readFileSync(path.join(root, workflow), "utf8"));
   for (const name of files()) {
     checkPath(name);

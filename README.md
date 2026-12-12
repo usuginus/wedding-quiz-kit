@@ -43,7 +43,7 @@
 
 ## 回答をスプレッドシートに集計する
 
-初回のみ、Google Apps Script（GAS）に採点用のスクリプトを貼り付けます。生成には Node.js 22 以降を使います。npm や追加のパッケージは不要です。
+初回のみ、Google Apps Script（GAS）に採点用のスクリプトを貼り付けます。手元でスクリプトを生成するには、[Node.js 26.15.0（LTS）](https://nodejs.org/en/blog/release/v26.15.0) を使います。npm や追加のパッケージは不要です。
 
 生成時に `custom-content.js` を JavaScript として実行します。ファイルの中身を確認してから、リポジトリのルートで次のコマンドを実行してください。
 

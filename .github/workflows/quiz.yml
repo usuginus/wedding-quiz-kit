@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      publish: ${{ steps.pages.outputs.publish }}
+      target: ${{ steps.pages.outputs.target }}
       artifact: ${{ steps.pages.outputs.artifact }}
       deployment: ${{ steps.pages.outputs.deployment }}
     steps:
@@ -35,27 +35,45 @@ jobs:
       - name: Check public files and reproduce both builds
         id: build
         run: node tools/check-site.cjs >> "$GITHUB_OUTPUT"
-      - name: Verify the deployment ID and site files
+      # 本家の PR でもデモを検証する。フォークやテンプレートのコピーでは実行しない。
+      - name: Verify the public demo
+        id: demo
+        if: >-
+          github.repository_id == '1493574508' && github.repository == 'usuginus/wedding-quiz-kit' &&
+          github.event.repository.private == false
+        env:
+          VERIFIED_SITE: ${{ steps.build.outputs.site }}
+        shell: bash
+        run: |
+          node tools/release.cjs
+          node tools/check-site.cjs "$VERIFIED_SITE" --demo
+          echo "path=$VERIFIED_SITE" >> "$GITHUB_OUTPUT"
+      - name: Prepare the verified Pages site
         id: pages
         if: >-
           github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-          github.event.repository.private && vars.QUIZ_DEPLOY == 'true'
+          (steps.demo.outputs.path != '' || (github.event.repository.private && vars.QUIZ_DEPLOY == 'true'))
         env:
+          DEMO_SITE: ${{ steps.demo.outputs.path }}
           GAS_DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
           VERIFIED_SITE: ${{ steps.build.outputs.site }}
         shell: bash
         run: |
-          node tools/release.cjs --apps-script
-          site="$(node tools/release.cjs --pages)"
-          [[ "$site" =~ ^dist/[a-f0-9]{64}$ ]]
-          [[ "$site" == "$VERIFIED_SITE" ]]
-          node tools/check-site.cjs "$site"
+          if [[ -n "$DEMO_SITE" ]]; then
+            site="$DEMO_SITE"
+            echo "target=demo" >> "$GITHUB_OUTPUT"
+          else
+            node tools/release.cjs --apps-script
+            site="$(node tools/release.cjs --pages)"
+            node tools/check-site.cjs "$site"
+            echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
+            echo "target=live" >> "$GITHUB_OUTPUT"
+          fi
+          [[ "$site" =~ ^dist/[a-f0-9]{64}$ && "$site" == "$VERIFIED_SITE" ]]
           echo "path=$site" >> "$GITHUB_OUTPUT"
-          echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          echo "publish=true" >> "$GITHUB_OUTPUT"
       - name: Upload the verified Pages artifact
-        if: steps.pages.outputs.publish == 'true'
+        if: steps.pages.outputs.target != ''
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.pages.outputs.path }}
@@ -65,7 +83,7 @@ jobs:
   receiver:
     name: Deploy Apps Script
     needs: verify
-    if: needs.verify.outputs.publish == 'true'
+    if: needs.verify.outputs.target == 'live' && github.event.repository.private
     environment: quiz-gas
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -96,7 +114,11 @@ jobs:
   pages:
     name: Deploy to GitHub Pages
     needs: [verify, receiver]
-    if: needs.verify.outputs.publish == 'true'
+    # 本番は GAS の更新成功後に限る。デモでは GAS のジョブ自体を実行しない。
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      ((needs.verify.outputs.target == 'demo' && needs.receiver.result == 'skipped') ||
+       (needs.verify.outputs.target == 'live' && needs.receiver.result == 'success'))
     permissions:
       contents: read
       pages: write

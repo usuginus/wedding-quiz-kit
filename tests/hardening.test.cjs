@@ -296,6 +296,7 @@ test("checks the actual Pages directory before upload and rejects modified resou
   run("--apps-script");
   const site = join(realpathSync(dir), run("--pages").trim());
   checkSite(site);
+  assert.throws(() => checkSite(site, { demo: true }), /public demo/);
   const index = join(site, "index.html");
   const html = readFileSync(index, "utf8");
   for (const [from, to, message] of [
@@ -323,4 +324,25 @@ test("fails when the private script depends on the build directory", (t) => {
     'const script = receiverSource(rules) + "\\n// " + root;'));
   assert.throws(() => execFileSync(process.execPath, ["tools/check-site.cjs"],
     { cwd: dir, stdio: "pipe" }), /Builds are not reproducible/);
+});
+
+test("only accepts a demo with no endpoint, QR code or outbound connections", (t) => {
+  const { dir, run } = publisher(t);
+  writeFileSync(join(dir, "custom-content.js"), `
+    window.WeddingSettings = { title: "Q", quizId: "sample" };
+    window.WeddingQuestions = [{ text: "Q", choices: ["A", "B"], correctIndex: 0 }];
+  `);
+  const check = site => execFileSync(process.execPath, ["tools/check-site.cjs", site, "--demo"],
+    { cwd: dir, stdio: "pipe" });
+  run();
+  const site = "dist/" + readdirSync(join(dir, "dist"))[0];
+  check(site);
+  assert.match(readFileSync(join(dir, site, "index.html"), "utf8"), /connect-src 'none';/);
+  assert.throws(() => check("../private"), /Invalid site directory/);
+  mkdirSync(join(dir, "img"));
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+  writeFileSync(join(dir, "img/qr.png"), png);
+  run();
+  const withQr = readdirSync(join(dir, "dist")).find(hash => "dist/" + hash !== site);
+  assert.throws(() => check("dist/" + withQr), /public demo/);
 });

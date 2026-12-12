@@ -101,7 +101,7 @@ function checkAsset(name, data) {
 }
 
 // 公開対象は生成側とは別に管理する。想定外のファイルやリンクは中身を読む前に拒否する。
-function checkSite(directory) {
+function checkSite(directory, { demo = false } = {}) {
   const allowed = new Set([...assets, ...pages, "custom-content.js", "_headers", qr]);
   const files = new Map();
   if (fs.realpathSync(directory) !== directory) throw new Error("Unexpected site path");
@@ -118,6 +118,9 @@ function checkSite(directory) {
   allowed.delete(qr);
   if (allowed.size) throw new Error("Missing public file");
   const settings = checkContent(files.get("custom-content.js").toString());
+  if (demo && (settings.APPS_SCRIPT_ENDPOINT || settings.hasQr)) {
+    throw new Error("The public demo must not include a submission endpoint or QR code");
+  }
   if (settings.hasQr !== files.has(qr)) throw new Error("Unexpected QR configuration");
   for (const name of pages) checkHtml(name, files.get(name).toString(), files, settings.APPS_SCRIPT_ENDPOINT);
 
@@ -157,7 +160,9 @@ if (require.main === module) {
   const site = process.argv[2];
   if (site) {
     if (!/^dist\/[a-f0-9]{64}$/.test(site)) throw new Error("Invalid site directory");
-    checkSite(path.join(root, site));
+    const flag = process.argv[3];
+    if (process.argv.length > 4 || (flag && flag !== "--demo")) throw new Error("Unexpected site check option");
+    checkSite(path.join(root, site), { demo: flag === "--demo" });
   } else {
     const first = build();
     const second = build();

@@ -14,7 +14,7 @@
 ## 開発環境のセットアップ
 
 1. [公式 Repository](https://github.com/usuginus/wedding-quiz-kit) の **Fork** から自分のアカウントにコピーし、手元に clone します。動作確認にはサンプルデータを使ってください。
-2. 最新の `main` から作業ブランチを作成します。
+2. 最新の `main` から作業用の branch を作成します。
 3. `custom-content.js` の `APPS_SCRIPT_ENDPOINT` が空欄であることを確認し、`index.html` をブラウザで開きます。回答は外部に送信されません。
 
 テストとビルドには Git と Node.js 22 以降を使います。Node.js は最新の LTS 版をおすすめします。npm、Google アカウント、デプロイ用の認証情報は不要です。Repository のルートで次のコマンドを実行してください。
@@ -28,7 +28,7 @@ node --check private/apps-script.js
 node tools/release.cjs
 ```
 
-`private/apps-script.js` には正解が含まれます。参加者向けのファイルは `dist/` に生成されます。どちらもコミットしないでください。
+`private/apps-script.js` には正解が含まれます。参加者向けのファイルは `dist/` に生成されます。どちらも commit しないでください。
 
 ## CI
 
@@ -38,7 +38,7 @@ node tools/release.cjs
 
 ### GitHub Actions のワークフローを変更するとき
 
-[`Test / Build / Deploy`](./.github/workflows/quiz.yml) の定義は、レビュー済みの内容と照合しています。許可した Action のコミット SHA とバージョンの注記だけを変える場合は、照合用の値を更新する必要はありません。更新先の SHA が公式リリースと一致するかはレビューで確認してください。
+[`Test / Build / Deploy`](./.github/workflows/quiz.yml) の定義は、レビュー済みの内容と照合しています。許可した Action の commit SHA とバージョンの注記だけを変える場合は、照合用の値を更新する必要はありません。更新先の SHA が公式リリースと一致するかはレビューで確認してください。
 
 それ以外の変更では、まず権限、Secrets を渡すステップ、デプロイ条件の差分を確認してください。問題がなければ `node tools/check-policy.cjs` が表示した SHA-256 を同ファイルの `approved` に反映し、変更理由を PR の本文に書いてください。コメントや空白だけの変更でも照合用の値は変わります。
 
@@ -48,14 +48,14 @@ node tools/release.cjs
 
 - 画面を変えたら、スマートフォンの幅でも、名前の入力から回答の見直し、提出まで操作できるか確認してください。
 - 採点や送信処理を変えたら、正解が公開用ファイルに含まれないこと、再送しても二重に集計されないことをテストしてください。テストには架空のデータを使います。
-- 外部サービスやパッケージを追加する提案には、導入の理由を添えてください。GitHub Actions はコミット SHA で固定しています。
+- 外部サービスやパッケージを追加する提案には、導入の理由を添えてください。GitHub Actions は commit SHA で固定しています。
 - 差分やスクリーンショットに、本番の問題や正解、参加者の名前、集計先の URL、認証情報が含まれていないか確認してください。
 
 ## Pull Requests
 
-マージ先には `usuginus/wedding-quiz-kit` の `main` を選びます。変更の目的が複数ある場合は、目的ごとに PR を分けてください。
+PR の base branch には `usuginus/wedding-quiz-kit` の `main` を選びます。変更の目的が複数ある場合は、目的ごとに PR を分けてください。
 
-- コミットメッセージと PR のタイトルは、[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) に沿って英語で書きます。例は `fix: prevent duplicate submissions` や `docs: clarify setup instructions` です。
+- commit message と PR のタイトルは、[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) に沿って英語で書きます。例は `fix: prevent duplicate submissions` や `docs: clarify setup instructions` です。
 - 本文には変更の目的、確認したこと、未確認の点を日本語で書いてください。画面を変更した場合は、サンプルを使ったスクリーンショットがあると助かります。
 - 初回の PR では、CI の実行にメンテナーの承認が必要な場合があります。PR の時点ではデプロイしません。
 

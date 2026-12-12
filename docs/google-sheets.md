@@ -2,7 +2,7 @@
 
 ゲストの回答を自動で採点・集計するための手順です。[クイズページの公開](../README.md#クイズページを公開する)を済ませてから進めます。手動で公開する場合は、手順1と2だけで連携できます。
 
-初回は、主催者が Google Sheets と Google Apps Script（GAS）を用意します。その後は、PR をマージするたびに GitHub Actions が採点用のスクリプトとクイズページを更新します。
+初回は、主催者が Google Sheets と Google Apps Script（GAS）を用意します。その後は、PR を merge するたびに GitHub Actions が採点用のスクリプトとクイズページを更新します。
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
 
 ## 1. 初回の採点用スクリプトを生成する
 
-最新の `main` から作業用のブランチを作ります。手動で公開する場合は、手元のファイルをそのまま使えます。
+最新の `main` から作業用の branch を作成します。手動で公開する場合は、手元のファイルをそのまま使えます。
 
 [Node.js](https://nodejs.org/ja/download) 22 以降を用意します。最新の LTS 版をおすすめします。npm や追加のパッケージは不要です。
 
@@ -49,7 +49,7 @@ GitHub Actions を使う場合は、**手順3〜5を済ませてから PR を作
 ## 3. GAS の更新に使う環境を用意する
 
 1. Repository の **Settings → Environments** で `quiz-gas` と `github-pages` を用意します。作成済みの環境はそのまま使えます。
-2. 両方の環境で **Deployment branches and tags** を **Selected branches and tags** に設定し、[デプロイできるブランチ](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)を `main` に限定します。
+2. 両方の環境で **Deployment branches and tags** を **Selected branches and tags** に設定し、[デプロイできる branch](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)を `main` に限定します。
 
 ## 4. Google の認証情報を用意する
 
@@ -92,7 +92,7 @@ GitHub Actions を使う場合は、**手順3〜5を済ませてから PR を作
 
 ## 6. 変更を公開し、採点を確認する
 
-1. `custom-content.js` の変更を含む [PR を作成してマージ](../README.md#pull-request-をマージする)します。正解を含む `private/apps-script.js` はコミットしません。
+1. `custom-content.js` の変更を commit し、[PR を作成して merge](../README.md#pr-を作成して-merge-する) します。正解を含む `private/apps-script.js` は commit しません。
 2. **Actions → Test / Build / Deploy** で **Deploy Apps Script** と **Deploy to GitHub Pages** の両方が成功したことを確認します。
 3. 公開したクイズページでテスト用の名前を使って回答します。「回答を受け付けました」と表示されたら、Google Sheets の「集計結果」に1行追加され、F列の得点が正しいか確認します。
 

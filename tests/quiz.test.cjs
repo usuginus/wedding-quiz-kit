@@ -93,8 +93,9 @@ test("restores reviewed and submitted quizzes and ignores invalid or expired rec
 });
 
 test("only shows setup instructions in local previews and explains uncollected answers online", () => {
-  for (const [protocol, enabled, showNotice, localOnly] of [
+  for (const [protocol, configured, showNotice, localOnly] of [
     ["file:", false, true, false],
+    ["file:", true, false, true],
     ["https:", false, false, true],
     ["https:", true, false, false],
   ]) {
@@ -103,8 +104,9 @@ test("only shows setup instructions in local previews and explains uncollected a
       return elements[id] ??= { addEventListener() {}, textContent: "" };
     } };
     const appWindow = {
-      WeddingConfig: config, WeddingQuiz: quiz, WeddingProgress: { load: () => null },
-      WeddingServices: { enabled }, addEventListener() {},
+      WeddingConfig: { ...config, APPS_SCRIPT_ENDPOINT: configured ? "configured" : "" },
+      WeddingQuiz: quiz, WeddingProgress: { load: () => null },
+      WeddingServices: { enabled: configured && protocol === "https:" }, addEventListener() {},
     };
     vm.runInNewContext(readFileSync(join(__dirname, "../js/app.js"), "utf8"),
       { window: appWindow, document, location: { protocol } });

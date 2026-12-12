@@ -16,7 +16,7 @@ const submission = {
   completedAt: new Date().toISOString(),
 };
 
-function setup({ disabled = false, blocked = false } = {}) {
+function setup({ disabled = false, blocked = false, local = false } = {}) {
   const events = [];
   const requests = [];
   const records = Object.create(null);
@@ -30,18 +30,20 @@ function setup({ disabled = false, blocked = false } = {}) {
     removeItem(key) { delete records[key]; delete this[key]; },
   });
   const window = {
-    WeddingConfig: {
+    WeddingSettings: {
+      title: "Quiz",
       APPS_SCRIPT_ENDPOINT: disabled ? "" : endpoint,
       quizId: "event",
-      questions: [{ choices: ["A", "B"] }],
     },
+    WeddingQuestions: [{ text: "Question", choices: ["A", "B"] }],
     crypto: webcrypto,
     dispatchEvent: (event) => events.push(event.detail.status),
     addEventListener() {},
   };
   let receipt = { status: "ok", submissionId: "example" };
   const context = {
-    window, URL, localStorage, AbortController, location: { href: "https://example.org/" },
+    window, URL, localStorage, AbortController,
+    location: new URL(local ? "file:///quiz/index.html" : "https://example.org/"),
     document: { addEventListener() {} },
     CustomEvent: class { constructor(type, options) { this.detail = options.detail; } },
     setTimeout(callback, delay) {
@@ -54,9 +56,13 @@ function setup({ disabled = false, blocked = false } = {}) {
       return { ok: true, json: async () => receipt };
     },
   };
-  vm.runInNewContext(script, context);
+  vm.createContext(context);
+  for (const file of ["config", "progress"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/" + file + ".js"), "utf8"), context);
+  }
+  vm.runInContext(script, context);
   return {
-    service: window.WeddingServices, records, localStorage, events, requests,
+    service: window.WeddingServices, progress: window.WeddingProgress, records, localStorage, events, requests,
     respond(value) { receipt = value; },
   };
 }
@@ -118,5 +124,19 @@ test("skips sending and queuing in preview mode, even after a reload", async () 
   service.resumeSubmission(submission);
   await service.flushQueue();
   assert.equal(requests.length, 0);
+  assert.deepEqual(Object.keys(records), []);
+});
+
+test("a local preview with an endpoint never sends answers and can be restarted", async () => {
+  const { service, progress, records, requests } = setup({ local: true });
+  assert.equal(service.enabled, false);
+  await service.submitAnswers(submission);
+  service.resumeSubmission(submission);
+  await service.flushQueue();
+  assert.equal(requests.length, 0);
+  assert.deepEqual(Object.keys(records), []);
+  progress.save({ playerName: "Sample" });
+  assert.ok(records[progress.key]);
+  progress.clearPreview();
   assert.deepEqual(Object.keys(records), []);
 });

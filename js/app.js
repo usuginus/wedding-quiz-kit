@@ -25,7 +25,7 @@
   document.title = byId("hero-title").textContent = config.title;
   byId("hero-lead").textContent = config.lead;
   // 手元でのプレビューにだけ、集計先の設定方法を表示する。
-  const showOrganizerNotice = !services.enabled && location.protocol === "file:";
+  const showOrganizerNotice = !config.APPS_SCRIPT_ENDPOINT && location.protocol === "file:";
   byId("organizer-notice").hidden = !showOrganizerNotice;
   if (!services.enabled && !showOrganizerNotice) {
     byId("name-hint").textContent = "お名前と回答はこの端末にのみ保存されます。主催者には送信されません。";

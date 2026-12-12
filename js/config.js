@@ -32,6 +32,8 @@
     error: error && "custom-content.js を確認してください。" + error,
     quizId, title, lead, deadline,
     APPS_SCRIPT_ENDPOINT: error ? "" : endpoint,
+    // 送信先の設定後も、直接開いた index.html はプレビューとして扱う。
+    collectAnswers: !error && Boolean(endpoint) && globalThis.location?.protocol !== "file:",
     questions: error ? [] : source.map(({ text, choices }) => ({ text, choices: Array.from(choices) })),
   });
 })();

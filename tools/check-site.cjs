@@ -101,7 +101,7 @@ function checkAsset(name, data) {
 }
 
 // 公開対象は生成側とは別に管理する。想定外のファイルやリンクは中身を読む前に拒否する。
-function checkSite(directory, { demo = false } = {}) {
+function checkSite(directory, { demo = false, pagesOnly = false } = {}) {
   const allowed = new Set([...assets, ...pages, "custom-content.js", "_headers", qr]);
   const files = new Map();
   if (fs.realpathSync(directory) !== directory) throw new Error("Unexpected site path");
@@ -118,6 +118,9 @@ function checkSite(directory, { demo = false } = {}) {
   allowed.delete(qr);
   if (allowed.size) throw new Error("Missing public file");
   const settings = checkContent(files.get("custom-content.js").toString());
+  if (pagesOnly && settings.APPS_SCRIPT_ENDPOINT) {
+    throw new Error("A static site must have an empty APPS_SCRIPT_ENDPOINT.");
+  }
   if (demo && (settings.APPS_SCRIPT_ENDPOINT || settings.hasQr)) {
     throw new Error("The public demo must not include a submission endpoint or QR code");
   }
@@ -129,6 +132,7 @@ function checkSite(directory, { demo = false } = {}) {
     hash.update(name + "\0" + digest(bytes) + "\n");
   }
   if (hash.digest("hex") !== path.basename(directory)) throw new Error("Public files changed after build");
+  return settings.APPS_SCRIPT_ENDPOINT ? "live" : "static";
 }
 
 // 同じ dist/ を再利用せず、ビルドに必要な入力だけを空のディレクトリにコピーする。
@@ -149,8 +153,8 @@ function build() {
     run("tools/release.cjs");
     const sites = fs.readdirSync(path.join(dir, "dist"));
     if (sites.length !== 1 || !/^[0-9a-f]{64}$/.test(sites[0])) throw new Error("Expected one public build");
-    checkSite(path.join(dir, "dist", sites[0]));
-    return { site: "dist/" + sites[0], script: digest(fs.readFileSync(path.join(dir, "private/apps-script.js"))) };
+    const target = checkSite(path.join(dir, "dist", sites[0]));
+    return { target, site: "dist/" + sites[0], script: digest(fs.readFileSync(path.join(dir, "private/apps-script.js"))) };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -161,13 +165,14 @@ if (require.main === module) {
   if (site) {
     if (!/^dist\/[a-f0-9]{64}$/.test(site)) throw new Error("Invalid site directory");
     const flag = process.argv[3];
-    if (process.argv.length > 4 || (flag && flag !== "--demo")) throw new Error("Unexpected site check option");
-    checkSite(path.join(root, site), { demo: flag === "--demo" });
+    if (process.argv.length > 4 || (flag && !["--demo", "--pages-only"].includes(flag))) throw new Error("Unexpected site check option");
+    checkSite(path.join(root, site), { demo: flag === "--demo", pagesOnly: flag === "--pages-only" });
   } else {
     const first = build();
     const second = build();
     if (first.site !== second.site || first.script !== second.script) throw new Error("Builds are not reproducible");
     console.log("site=" + first.site);
+    console.log("target=" + first.target);
   }
 }
 

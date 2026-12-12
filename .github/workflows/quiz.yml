@@ -17,10 +17,13 @@ concurrency:
 jobs:
   verify:
     name: Test and build
+    permissions:
+      contents: read
+      pages: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      target: ${{ steps.pages.outputs.target }}
+      target: ${{ steps.upload.outcome == 'success' && steps.pages.outputs.target || '' }}
       artifact: ${{ steps.pages.outputs.artifact }}
       deployment: ${{ steps.pages.outputs.deployment }}
     steps:
@@ -35,45 +38,66 @@ jobs:
       - name: Check public files and reproduce both builds
         id: build
         run: node tools/check-site.cjs >> "$GITHUB_OUTPUT"
-      # 本家の PR でもデモを検証する。フォークやテンプレートのコピーでは実行しない。
-      - name: Verify the public demo
-        id: demo
+      # 公式デモと集計なしのサイトは PR でも検査する。公開は main への反映後のみ。
+      - name: Verify Pages without answer collection
+        id: static_site
         if: >-
-          github.repository_id == '1493574508' && github.repository == 'usuginus/wedding-quiz-kit' &&
-          github.event.repository.private == false
+          (github.repository_id == '1493574508' && github.repository == 'usuginus/wedding-quiz-kit' &&
+           github.event.repository.private == false) ||
+          (github.event.repository.private && steps.build.outputs.target == 'static')
         env:
           VERIFIED_SITE: ${{ steps.build.outputs.site }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
         shell: bash
         run: |
+          mode=--demo
+          if [[ "$PRIVATE_REPO" == true ]]; then mode=--pages-only; fi
           node tools/release.cjs
-          node tools/check-site.cjs "$VERIFIED_SITE" --demo
+          node tools/check-site.cjs "$VERIFIED_SITE" "$mode"
           echo "path=$VERIFIED_SITE" >> "$GITHUB_OUTPUT"
-      - name: Prepare the verified Pages site
-        id: pages
+      # 同じリポジトリの PR では公開元と送信先の設定を merge 前にも確認する。
+      - name: Check GitHub Pages source
+        id: source
         if: >-
-          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-          (steps.demo.outputs.path != '' || (github.event.repository.private && vars.QUIZ_DEPLOY == 'true'))
+          (github.event.repository.private || steps.static_site.outputs.path != '') &&
+          (github.ref == 'refs/heads/main' ||
+           (github.event_name == 'pull_request' && github.event.repository.has_pages &&
+            github.event.pull_request.head.repo.id == github.event.repository.id))
         env:
-          DEMO_SITE: ${{ steps.demo.outputs.path }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HAS_PAGES: ${{ github.event.repository.has_pages }}
+        run: node tools/check-pages.cjs >> "$GITHUB_OUTPUT"
+      - name: Verify the Pages deployment target
+        id: pages
+        if: steps.source.outputs.enabled == 'true'
+        env:
+          TARGET: ${{ steps.build.outputs.target }}
+          STATIC_SITE: ${{ steps.static_site.outputs.path }}
           GAS_DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
           VERIFIED_SITE: ${{ steps.build.outputs.site }}
         shell: bash
         run: |
-          if [[ -n "$DEMO_SITE" ]]; then
-            site="$DEMO_SITE"
-            echo "target=demo" >> "$GITHUB_OUTPUT"
-          else
+          if [[ "$TARGET" == static && -n "$STATIC_SITE" ]]; then
+            site="$STATIC_SITE"
+          elif [[ "$TARGET" == live && -z "$STATIC_SITE" ]]; then
             node tools/release.cjs --apps-script
             site="$(node tools/release.cjs --pages)"
             node tools/check-site.cjs "$site"
             echo "deployment=$GAS_DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
-            echo "target=live" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unexpected deployment target."
+            exit 1
           fi
           [[ "$site" =~ ^dist/[a-f0-9]{64}$ && "$site" == "$VERIFIED_SITE" ]]
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           echo "path=$site" >> "$GITHUB_OUTPUT"
           echo "artifact=site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      # main でアップロードに成功した場合だけ後続のジョブに公開先を渡す。
       - name: Upload the verified Pages artifact
-        if: steps.pages.outputs.target != ''
+        id: upload
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          steps.pages.outputs.target != ''
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.pages.outputs.path }}
@@ -114,10 +138,10 @@ jobs:
   pages:
     name: Deploy to GitHub Pages
     needs: [verify, receiver]
-    # 本番は GAS の更新成功後に限る。デモでは GAS のジョブ自体を実行しない。
+    # 集計する場合は GAS の更新が成功するまで公開しない。
     if: >-
       !cancelled() && needs.verify.result == 'success' &&
-      ((needs.verify.outputs.target == 'demo' && needs.receiver.result == 'skipped') ||
+      ((needs.verify.outputs.target == 'static' && needs.receiver.result == 'skipped') ||
        (needs.verify.outputs.target == 'live' && needs.receiver.result == 'success'))
     permissions:
       contents: read
@@ -125,6 +149,8 @@ jobs:
       id-token: write
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -143,3 +169,44 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ needs.verify.outputs.artifact }}
+
+  notify:
+    name: Share the published URL
+    needs: pages
+    if: >-
+      !cancelled() && needs.pages.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      # 書き込み権限のあるジョブではリポジトリ内のコードを実行しない。
+      - name: Comment on the merged pull request
+        id: comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE_URL: ${{ needs.pages.outputs.page_url }}
+        shell: bash
+        run: |
+          [[ "$PAGE_URL" =~ ^https://[a-zA-Z0-9.-]+(/[a-zA-Z0-9._~/-]*)?$ ]] || exit 1
+          repo="repos/$GITHUB_REPOSITORY"
+          pr="$(gh api "$repo/commits/$GITHUB_SHA/pulls" --paginate |
+            jq -sr --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              [ .[][] | select(.merged_at and .base.ref == "main" and
+                .base.repo.full_name == $repo and .merge_commit_sha == $sha) ]
+              | if length == 1 then .[0].number else empty end')"
+          [[ "$pr" =~ ^[0-9]+$ ]] || exit 0
+
+          marker="<!-- wedding-quiz-pages:$GITHUB_SHA -->"
+          comments="$repo/issues/$pr/comments"
+          existing="$(gh api "$comments" --paginate |
+            jq -sr --arg marker "$marker" 'any(.[][]; .user.login == "github-actions[bot]" and (.body | startswith($marker)))')"
+          if [[ "$existing" == false ]]; then
+            body="$(printf '%s\nクイズページを公開しました。\n\n[クイズを開く](%s)' "$marker" "$PAGE_URL")"
+            gh api "$comments" --method POST -f body="$body" --silent
+          fi
+      - name: Report a notification failure
+        if: steps.comment.outcome == 'failure'
+        run: echo "::warning::Pages deployment succeeded. Find the site URL in Settings > Pages."

@@ -1,8 +1,8 @@
 (() => {
-  const { questions, quizId, APPS_SCRIPT_ENDPOINT } = window.WeddingConfig;
+  const { questions, quizId, APPS_SCRIPT_ENDPOINT, collectAnswers } = window.WeddingConfig;
   const directory = new URL(".", location.href).pathname;
   const key = "wedding-quiz:state:" + JSON.stringify([directory, quizId]);
-  const version = JSON.stringify([APPS_SCRIPT_ENDPOINT, questions]);
+  const version = JSON.stringify([collectAnswers ? APPS_SCRIPT_ENDPOINT : "", questions]);
   const resumeLimit = 24 * 60 * 60 * 1000;
 
   function validProgress(saved) {
@@ -58,7 +58,7 @@
   }
 
   function clearPreview() {
-    if (APPS_SCRIPT_ENDPOINT) return;
+    if (collectAnswers) return;
     try { localStorage.removeItem(key); } catch { /* 未保存のプレビュー */ }
   }
 

@@ -1,6 +1,6 @@
 (() => {
   const { APPS_SCRIPT_ENDPOINT: endpoint, quizId, questions } = window.WeddingConfig;
-  const enabled = Boolean(endpoint);
+  const enabled = window.WeddingConfig.collectAnswers;
   const directory = new URL(".", location.href).pathname;
   const prefix = "table-quiz:pending:" + JSON.stringify([directory, quizId, endpoint]) + ":";
   const lifetime = 24 * 60 * 60 * 1000;

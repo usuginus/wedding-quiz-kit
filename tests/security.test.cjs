@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { checkWorkflow, checkPath, checkSource } = require("../tools/check-policy.cjs");
 const { checkContent, checkAsset } = require("../tools/check-site.cjs");
+const { pagesEnabled } = require("../tools/check-pages.cjs");
 
 const workflow = readFileSync(join(__dirname, "../.github/workflows/quiz.yml"), "utf8");
 
@@ -20,6 +21,15 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
     ["github.event.repository.private", "true"],
     ["github.repository_id == '1493574508'", "true"],
     ["needs.receiver.result == 'success'", "true"],
+    ["needs.pages.result == 'success'", "true"],
+    ["pages: read", "pages: write"],
+    ["github.event.pull_request.head.repo.id == github.event.repository.id", "true"],
+    ["github.event_name != 'pull_request' && github.ref == 'refs/heads/main'", "true"],
+    ["steps.upload.outcome == 'success'", "true"],
+    ["steps.source.outputs.enabled == 'true'", "true"],
+    ["steps.build.outputs.target == 'static'", "true"],
+    ["vars.GAS_DEPLOYMENT_ID", "'unverified'"],
+    ["pull-requests: write", "contents: write"],
     ["needs.verify.outputs.target == 'live'", "true"],
     ["run: node --test", "run: echo secrets.GOOGLE_CLIENT_SECRET"],
   ]) {
@@ -27,6 +37,24 @@ test("allows pinned version updates but rejects changes to workflow trust bounda
     assert.notEqual(changed, workflow);
     assert.throws(() => checkWorkflow(changed));
   }
+});
+
+test("publishes only when the Pages source is GitHub Actions", async () => {
+  const env = { GITHUB_REPOSITORY: "example/quiz", GITHUB_TOKEN: "sample" };
+  const check = (status, source) => pagesEnabled(env, async (url, options) => {
+    assert.equal(url, "https://api.github.com/repos/example/quiz/pages");
+    assert.equal(options.headers.Authorization, "Bearer sample");
+    assert.equal(options.redirect, "error");
+    return { status, json: async () => ({ build_type: source }) };
+  });
+  assert.equal(await check(200, "workflow"), true);
+  assert.equal(await check(200, "legacy"), false);
+  assert.equal(await check(404), false);
+  await assert.rejects(pagesEnabled({ ...env, HAS_PAGES: "true" }, async () => ({ status: 404 })), /HTTP 404/);
+  for (const status of [401, 403, 429, 500]) await assert.rejects(check(status, "workflow"), /HTTP/);
+  for (const source of [undefined, "other"]) await assert.rejects(check(200, source), /Unknown/);
+  await assert.rejects(pagesEnabled({}, () => assert.fail()), /credentials/);
+  await assert.rejects(pagesEnabled(env, async () => { throw new Error("offline"); }), /offline/);
 });
 
 test("blocks package manifests, additional workflows, private files and external modules", () => {

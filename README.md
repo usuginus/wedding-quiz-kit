@@ -73,7 +73,7 @@ Pull Request（PR）を `main` に merge すると、GitHub Actions がテスト
 
 作成した Repository の **Settings → Pages → Source** で **GitHub Actions** を選びます。
 
-集計しない場合は、これで設定は完了です。GitHub の Variables や Secrets の登録も、手元でのビルドも不要です。
+集計しない場合は、これで設定は完了です。
 
 非公開の Repository で GitHub Pages を利用するには、[対応するプラン](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)が必要です。利用できない場合は、Repository を非公開にしたまま[手動で公開](./docs/manual.md)できます。
 
